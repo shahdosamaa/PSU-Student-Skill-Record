@@ -1,0 +1,239 @@
+.edit-profile-page {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text-color);
+  font-family: var(--font-body);
+}
+
+/* PAGE CONTAINER */
+
+.edit-profile-container {
+  width: min(900px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 42px 0 65px;
+}
+
+.edit-profile-heading {
+  margin-bottom: 26px;
+}
+
+.edit-back-link {
+  display: inline-block;
+  margin-bottom: 17px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.edit-back-link:hover {
+  color: var(--gold);
+}
+
+.edit-profile-heading h1 {
+  margin: 0 0 8px;
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 30px;
+}
+
+.edit-profile-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* FORM */
+
+.edit-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.edit-section {
+  padding: 25px 28px;
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--card-radius);
+}
+
+.edit-section-heading {
+  margin-bottom: 22px;
+}
+
+.edit-section-heading h2 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 19px;
+}
+
+.edit-section-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* FORM GRID */
+
+.edit-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 19px 22px;
+}
+
+.edit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-field label {
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.edit-field input,
+.edit-field select,
+.edit-field textarea {
+  width: 100%;
+  border: 1px solid #dfe4ec;
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--navy);
+  padding: 11px 13px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.edit-field input,
+.edit-field select {
+  height: 43px;
+}
+
+.edit-field textarea {
+  min-height: 105px;
+  resize: vertical;
+}
+
+.edit-field input:focus,
+.edit-field select:focus,
+.edit-field textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(213, 168, 79, 0.13);
+}
+
+.edit-field input:disabled {
+  background: var(--background);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.edit-field-hint {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+/* FORM ACTIONS */
+
+.edit-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.edit-cancel-button,
+.edit-save-button {
+  min-width: 125px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: var(--button-radius);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.edit-cancel-button {
+  border: 1px solid #dfe4ec;
+  background: var(--white);
+  color: #475467;
+}
+
+.edit-cancel-button:hover {
+  background: var(--background);
+}
+
+.edit-save-button {
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.edit-save-button:hover {
+  background: #24365f;
+}
+
+.edit-save-message {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 950px) {
+  .edit-profile-container {
+    width: 90%;
+  }
+}
+
+@media (max-width: 700px) {
+  .edit-profile-container {
+    width: min(90%, 900px);
+    padding-top: 30px;
+  }
+
+  .edit-section {
+    padding: 21px 18px;
+  }
+
+  .edit-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-profile-heading h1 {
+    font-size: 26px;
+  }
+}
+
+@media (max-width: 450px) {
+  .edit-profile-container {
+    width: 92%;
+  }
+
+  .edit-profile-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .edit-cancel-button,
+  .edit-save-button {
+    width: 100%;
+  }
+}

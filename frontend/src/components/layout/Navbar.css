@@ -1,0 +1,156 @@
+/* =====================================
+   SHARED NAVBAR STYLES
+===================================== */
+
+.site-header {
+  position: relative;
+  z-index: 10;
+  background: var(--white);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.navbar {
+  width: min(1320px, 90%);
+  min-height: 82px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+}
+
+/* NAVIGATION LINKS */
+
+.nav-links,
+.nav-actions {
+  display: flex;
+  align-items: center;
+}
+
+.nav-links {
+  gap: 27px;
+}
+
+.nav-links a,
+.nav-text-link,
+.nav-login {
+  color: #465267;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.nav-links a:hover,
+.nav-text-link:hover,
+.nav-login:hover {
+  color: var(--gold);
+}
+
+/* NAVIGATION ACTIONS */
+
+.nav-actions {
+  gap: 18px;
+}
+
+.nav-login {
+  padding: 10px 17px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--button-radius);
+}
+
+.nav-register {
+  padding: 12px 20px;
+  border-radius: var(--button-radius);
+  background: var(--navy);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.nav-register:hover {
+  background: #263b66;
+}
+
+/* RESPONSIVE NAVBAR */
+
+@media (max-width: 950px) {
+  .navbar {
+    width: 92%;
+    gap: 15px;
+  }
+
+  .nav-links {
+    gap: 15px;
+  }
+
+  .nav-actions {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 700px) {
+  .navbar {
+    min-height: 75px;
+    flex-wrap: wrap;
+    padding: 13px 0;
+    gap: 15px;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding: 12px 0;
+    border-top: 1px solid var(--border-color);
+    gap: 14px;
+  }
+
+  .nav-links a {
+    font-size: 10px;
+  }
+
+  .nav-actions {
+    gap: 10px;
+  }
+
+  .nav-text-link,
+  .nav-login {
+    font-size: 11px;
+  }
+
+  .nav-login {
+    padding: 8px 10px;
+  }
+
+  .nav-register {
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 450px) {
+  .navbar {
+    width: 92%;
+  }
+
+  .nav-links {
+    gap: 9px;
+  }
+
+  .nav-links a {
+    font-size: 9px;
+  }
+
+  .nav-actions {
+    gap: 8px;
+  }
+
+  .nav-text-link {
+    font-size: 10px;
+  }
+}

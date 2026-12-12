@@ -1,20 +1,98 @@
+/* ==============================
+   GLOBAL VARIABLES
+============================== */
+
+:root {
+  /* Main Colors */
+  --navy: #172446;
+  --gold: #d5a84f;
+
+  /* Background Colors */
+  --background: #f5f7fa;
+  --white: #ffffff;
+
+  /* Text Colors */
+  --text-color: #29394d;
+  --muted: #667085;
+
+  /* Borders */
+  --border-color: #e7ebf0;
+
+  /* Soft Colors */
+  --soft-blue: #e6f2fc;
+  --soft-green: #eaf5ee;
+  --soft-gold: #fff4dc;
+  --soft-lavender: #f0efff;
+
+  /* Typography */
+  --font-body: "Segoe UI", Arial, sans-serif;
+  --font-heading: Georgia, "Times New Roman", serif;
+
+  /* Layout */
+  --page-width: 1320px;
+  --content-width: 1120px;
+
+  /* Effects */
+  --transition: 0.2s ease;
+  --card-radius: 8px;
+  --button-radius: 5px;
+}
+
+/* ==============================
+   RESET
+============================== */
+
 * {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/* ==============================
+   DOCUMENT
+============================== */
+
 html {
+  min-width: 320px;
   scroll-behavior: smooth;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
+  font-family: var(--font-body);
+  color: var(--text-color);
+  background: var(--white);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+/* ==============================
+   FORM ELEMENTS
+============================== */
 
 button,
 input,
 textarea,
 select {
   font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ==============================
+   COMMON ELEMENTS
+============================== */
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
 }
