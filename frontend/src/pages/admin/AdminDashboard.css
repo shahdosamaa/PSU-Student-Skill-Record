@@ -1,0 +1,657 @@
+
+/* ==============================
+   ADMIN DASHBOARD
+============================== */
+
+.admin-dashboard-page {
+  min-height: 100vh;
+  background: var(--background);
+}
+
+.admin-dashboard-container {
+  width: min(var(--content-width), 92%);
+  margin: 0 auto;
+  padding: 40px 0 60px;
+}
+
+/* ==============================
+   WELCOME SECTION
+============================== */
+
+.admin-welcome {
+  background: linear-gradient(120deg, #172446 0%, #2c416b 100%);
+  color: var(--white);
+  border-radius: 12px;
+  padding: 38px 42px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 35px;
+}
+
+.admin-welcome::after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgba(213, 168, 79, 0.25);
+  border-radius: 50%;
+  right: 12%;
+  top: -145px;
+  box-shadow:
+    0 0 0 30px rgba(213, 168, 79, 0.04),
+    0 0 0 60px rgba(213, 168, 79, 0.03);
+}
+
+.admin-eyebrow,
+.admin-section-label {
+  display: inline-block;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  margin-bottom: 12px;
+}
+
+.admin-welcome h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(26px, 3vw, 35px);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.admin-welcome p {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 580px;
+}
+
+.admin-welcome-icon {
+  position: relative;
+  z-index: 1;
+  width: 82px;
+  height: 82px;
+  border: 1px solid rgba(213, 168, 79, 0.45);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  font-size: 38px;
+  flex-shrink: 0;
+}
+
+/* ==============================
+   SECTION HEADINGS
+============================== */
+
+.admin-section {
+  margin-bottom: 28px;
+}
+
+.admin-section-heading,
+.admin-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.admin-section-label {
+  color: #a77c2f;
+  margin-bottom: 8px;
+  font-size: 10px;
+}
+
+.admin-section-heading h2,
+.admin-panel-heading h2 {
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  margin-bottom: 7px;
+}
+
+.admin-section-heading p,
+.admin-panel-heading p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* ==============================
+   STATISTICS
+============================== */
+
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+.admin-stat-card {
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 22px 17px;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  min-width: 0;
+  transition: var(--transition);
+}
+
+.admin-stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgba(23, 36, 70, 0.07);
+}
+
+.admin-stat-icon {
+  width: 43px;
+  height: 43px;
+  border-radius: 9px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.students-stat-icon {
+  background: var(--soft-blue);
+  color: #3478ad;
+}
+
+.records-stat-icon {
+  background: var(--soft-lavender);
+  color: #7770c5;
+}
+
+.pending-stat-icon {
+  background: var(--soft-gold);
+  color: #b78632;
+}
+
+.approved-stat-icon {
+  background: var(--soft-green);
+  color: #3b9360;
+}
+
+.admin-stat-card > div {
+  min-width: 0;
+}
+
+.admin-stat-card p {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 3px 0 8px;
+}
+
+.admin-stat-card strong {
+  display: block;
+  color: var(--navy);
+  font-size: 26px;
+  margin-bottom: 5px;
+}
+
+.admin-stat-card > div > span {
+  color: #98a2b3;
+  font-size: 10px;
+}
+
+/* ==============================
+   GENERAL PANELS
+============================== */
+
+.admin-panel {
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 25px;
+  margin-bottom: 25px;
+  box-shadow: 0 3px 12px rgba(23, 36, 70, 0.025);
+}
+
+.admin-panel-heading {
+  align-items: center;
+}
+
+.admin-panel-heading > a {
+  color: #a77c2f;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: var(--transition);
+}
+
+.admin-panel-heading > a:hover {
+  color: var(--navy);
+}
+
+/* ==============================
+   PENDING REVIEWS
+============================== */
+
+.admin-pending-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-pending-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-pending-item:first-child {
+  padding-top: 0;
+}
+
+.admin-pending-item:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-pending-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: var(--soft-blue);
+  color: #3478ad;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+
+.admin-pending-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-pending-info h3 {
+  color: var(--text-color);
+  font-size: 13px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+
+.admin-pending-info p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-pending-status {
+  background: var(--soft-gold);
+  color: #a77c2f;
+  border-radius: 20px;
+  padding: 6px 11px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Empty State */
+
+.admin-empty-state {
+  text-align: center;
+  padding: 28px 15px;
+}
+
+.admin-empty-state > span {
+  width: 43px;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: var(--soft-green);
+  color: #3b9360;
+  font-size: 22px;
+}
+
+.admin-empty-state h3 {
+  color: var(--navy);
+  font-size: 15px;
+  margin-bottom: 7px;
+}
+
+.admin-empty-state p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ==============================
+   RECORDS STATUS OVERVIEW
+============================== */
+
+
+/* ==============================
+   RECORDS STATUS OVERVIEW
+============================== */
+
+.admin-chart-layout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 75px;
+  padding: 15px 20px 10px;
+}
+
+.admin-donut-chart {
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.4s ease;
+}
+
+.admin-donut-center {
+  width: 145px;
+  height: 145px;
+  background: var(--white);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-donut-center strong {
+  color: var(--navy);
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.admin-donut-center span {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+.admin-chart-legend {
+  width: min(100%, 280px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.admin-legend-item,
+.admin-legend-info {
+  display: flex;
+  align-items: center;
+}
+
+.admin-legend-item {
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-legend-item:last-child {
+  border-bottom: none;
+}
+
+.admin-legend-info {
+  gap: 11px;
+  color: var(--text-color);
+  font-size: 13px;
+}
+
+.admin-legend-item strong {
+  color: var(--navy);
+  font-size: 16px;
+}
+
+/* Responsive Chart */
+
+@media (max-width: 650px) {
+  .admin-chart-layout {
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .admin-donut-chart {
+    width: 190px;
+    height: 190px;
+  }
+
+  .admin-donut-center {
+    width: 125px;
+    height: 125px;
+  }
+
+  .admin-donut-center strong {
+    font-size: 29px;
+  }
+
+  .admin-chart-legend {
+    width: 100%;
+  }
+}
+
+/* ==============================
+   MANAGEMENT CENTER
+============================== */
+
+.admin-management-section {
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 25px;
+  margin-bottom: 25px;
+}
+
+.admin-management-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+}
+
+.admin-management-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--white);
+  text-decoration: none;
+  transition: var(--transition);
+  min-width: 0;
+}
+
+.admin-management-card:hover {
+  border-color: var(--gold);
+  background: #fffdf8;
+  transform: translateY(-3px);
+  box-shadow: 0 6px 18px rgba(23, 36, 70, 0.05);
+}
+
+.management-card-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.students-management-icon {
+  background: var(--soft-blue);
+  color: #3478ad;
+}
+
+.records-management-icon {
+  background: var(--soft-gold);
+  color: #a77c2f;
+}
+
+.categories-management-icon {
+  background: var(--soft-lavender);
+  color: #7770c5;
+}
+
+.admin-management-card > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-management-card h3 {
+  color: var(--navy);
+  font-size: 12px;
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.admin-management-card p {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.admin-management-card > strong {
+  color: var(--gold);
+  font-size: 18px;
+}
+
+/* ==============================
+   PROTOTYPE NOTICE
+============================== */
+
+.admin-prototype-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  background: var(--soft-blue);
+  border: 1px solid #d9eaf7;
+  border-radius: 8px;
+  padding: 15px 17px;
+}
+
+.admin-prototype-notice > span {
+  color: #3478ad;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-prototype-notice p {
+  color: #526c83;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+============================== */
+
+@media (max-width: 1050px) {
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-management-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-dashboard-container {
+    padding-top: 25px;
+  }
+
+  .admin-welcome {
+    padding: 27px 22px;
+  }
+
+  .admin-welcome-icon {
+    width: 55px;
+    height: 55px;
+    font-size: 26px;
+  }
+
+  .admin-welcome h1 {
+    font-size: 26px;
+  }
+
+  .admin-welcome p {
+    font-size: 12px;
+  }
+
+  .admin-stats-grid {
+    gap: 11px;
+  }
+
+  .admin-stat-card {
+    padding: 15px 11px;
+    gap: 9px;
+  }
+
+  .admin-stat-icon {
+    width: 35px;
+    height: 35px;
+    font-size: 17px;
+  }
+
+  .admin-stat-card p {
+    font-size: 10px;
+  }
+
+  .admin-stat-card strong {
+    font-size: 22px;
+  }
+
+  .admin-stat-card > div > span {
+    font-size: 9px;
+  }
+
+  .admin-panel,
+  .admin-management-section {
+    padding: 19px 15px;
+  }
+
+  .admin-section-heading h2,
+  .admin-panel-heading h2 {
+    font-size: 19px;
+  }
+
+  .admin-pending-item {
+    flex-wrap: wrap;
+  }
+
+  .admin-pending-status {
+    margin-left: 56px;
+  }
+
+  .admin-management-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-welcome-icon {
+    display: none;
+  }
+}

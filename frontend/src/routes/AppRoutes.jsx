@@ -12,6 +12,12 @@ import EditRecord from "../pages/student/records/EditRecord";
 
 import MySkills from "../pages/student/skills/MySkills";
 
+import StudentDashboard from "../pages/student/dashboard/StudentDashboard";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import StudentsManagement from "../pages/admin/students/StudentsManagement";
+import PendingRecords from "../pages/admin/pending-records/PendingRecords";
+import CategoriesManagement from "../pages/admin/categories/CategoriesManagement";
+
 function NotFoundPage() {
   return (
     <main className="not-found-page">
@@ -38,8 +44,25 @@ function AppRoutes() {
       <Route path="/edit-record/:id" element={<EditRecord />} />
 
       <Route path="/my-skills" element={<MySkills />} />
+      <Route path="/admin/students" element={<StudentsManagement />} />
+      <Route path="/admin/pending-records" element={<PendingRecords />} />
+      <Route path="/admin/categories" element={<CategoriesManagement />} />
+
+      
+     <Route
+  path="/admin-dashboard"
+  element={<AdminDashboard />}
+/>
+
+      <Route
+  path="/student-dashboard"
+  element={<StudentDashboard />}
+/>
+
 
       <Route path="*" element={<NotFoundPage />} />
+
+
     </Routes>
   );
 }

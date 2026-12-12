@@ -1,0 +1,283 @@
+
+import { useMemo, useState } from "react";
+import Navbar from "../../../components/layout/Navbar";
+import studentsData from "./studentsData";
+import "./StudentsManagement.css";
+
+function StudentsManagement() {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedFaculty, setSelectedFaculty] = useState("All");
+  const [selectedDepartment, setSelectedDepartment] = useState("All");
+  const [selectedYear, setSelectedYear] = useState("All");
+  const [selectedStudent, setSelectedStudent] = useState(null);
+
+  const faculties = [
+    "All",
+    ...new Set(studentsData.map((student) => student.faculty)),
+  ];
+
+  const departments = [
+    "All",
+    ...new Set(studentsData.map((student) => student.department)),
+  ];
+
+  const years = [
+    "All",
+    ...new Set(studentsData.map((student) => student.academicYear)),
+  ];
+
+  const filteredStudents = useMemo(() => {
+    return studentsData.filter((student) => {
+      const matchesSearch =
+        student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        student.studentId.toLowerCase().includes(searchTerm.toLowerCase());
+
+      const matchesFaculty =
+        selectedFaculty === "All" ||
+        student.faculty === selectedFaculty;
+
+      const matchesDepartment =
+        selectedDepartment === "All" ||
+        student.department === selectedDepartment;
+
+      const matchesYear =
+        selectedYear === "All" ||
+        student.academicYear === selectedYear;
+
+      return (
+        matchesSearch &&
+        matchesFaculty &&
+        matchesDepartment &&
+        matchesYear
+      );
+    });
+  }, [searchTerm, selectedFaculty, selectedDepartment, selectedYear]);
+
+  const stats = [
+    {
+      label: "Total Students",
+      value: studentsData.length,
+      icon: "👨‍🎓",
+    },
+    {
+      label: "Faculties",
+      value: new Set(studentsData.map((student) => student.faculty)).size,
+      icon: "🏛️",
+    },
+    {
+      label: "Departments",
+      value: new Set(studentsData.map((student) => student.department)).size,
+      icon: "📚",
+    },
+  ];
+
+  return (
+    <div className="students-management-page">
+      <Navbar
+        links={[
+          { label: "Dashboard", to: "/admin-dashboard" },
+          { label: "Students", to: "/admin/students" },
+          { label: "Pending Records", to: "/admin/pending-records" },
+          { label: "Categories & Skills", to: "/admin/categories" },
+        ]}
+        actions={[{ label: "Log Out", to: "/login", variant: "login" }]}
+      />
+
+      <main className="students-management-container">
+        <section className="students-page-heading">
+          <div>
+            <p className="students-eyebrow">ADMINISTRATION</p>
+            <h1>Students Management</h1>
+            <p>
+              View and manage student information across the university.
+            </p>
+          </div>
+        </section>
+
+        <div className="students-demo-notice">
+          <span>ⓘ</span>
+          This page currently displays sample data for demonstration.
+          Real student data will be available after backend integration.
+        </div>
+
+        <section className="students-stats">
+          {stats.map((stat) => (
+            <div className="students-stat-card" key={stat.label}>
+              <div className="students-stat-icon">{stat.icon}</div>
+              <div>
+                <p>{stat.label}</p>
+                <h2>{stat.value}</h2>
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className="students-table-section">
+          <div className="students-section-heading">
+            <div>
+              <h2>All Students</h2>
+              <p>
+                Browse student profiles and academic information.
+              </p>
+            </div>
+            <span className="students-count">
+              {filteredStudents.length} Students
+            </span>
+          </div>
+
+          <div className="students-filters">
+            <input
+              type="text"
+              placeholder="Search by name, email, or student ID..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+
+            <select
+              value={selectedFaculty}
+              onChange={(e) => setSelectedFaculty(e.target.value)}
+            >
+              {faculties.map((faculty) => (
+                <option key={faculty} value={faculty}>
+                  {faculty === "All" ? "All Faculties" : faculty}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedDepartment}
+              onChange={(e) => setSelectedDepartment(e.target.value)}
+            >
+              {departments.map((department) => (
+                <option key={department} value={department}>
+                  {department === "All" ? "All Departments" : department}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+            >
+              {years.map((year) => (
+                <option key={year} value={year}>
+                  {year === "All" ? "All Academic Years" : year}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="students-table-wrapper">
+            <table className="students-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Faculty</th>
+                  <th>Department</th>
+                  <th>Academic Year</th>
+                  <th>Records</th>
+                  <th>Skills</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredStudents.length > 0 ? (
+                  filteredStudents.map((student) => (
+                    <tr key={student.id}>
+                      <td>
+                        <div className="student-name-cell">
+                          <div className="student-avatar">
+                            {student.fullName.charAt(0)}
+                          </div>
+                          <div>
+                            <strong>{student.fullName}</strong>
+                            <span>{student.email}</span>
+                            <small>{student.studentId}</small>
+                          </div>
+                        </div>
+                      </td>
+                      <td>{student.faculty}</td>
+                      <td>{student.department}</td>
+                      <td>{student.academicYear}</td>
+                      <td>{student.recordsCount}</td>
+                      <td>{student.skillsCount}</td>
+                      <td>
+                        <button
+                          className="student-view-button"
+                          onClick={() => setSelectedStudent(student)}
+                        >
+                          View Details
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan="7" className="students-empty-state">
+                      No students match your search or filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      {selectedStudent && (
+        <div
+          className="student-modal-overlay"
+          onClick={() => setSelectedStudent(null)}
+        >
+          <div
+            className="student-details-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="student-modal-close"
+              onClick={() => setSelectedStudent(null)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+
+            <p className="students-eyebrow">STUDENT PROFILE</p>
+            <h2>{selectedStudent.fullName}</h2>
+            <p className="student-modal-email">{selectedStudent.email}</p>
+
+            <div className="student-details-grid">
+              <div>
+                <span>Student ID</span>
+                <strong>{selectedStudent.studentId}</strong>
+              </div>
+              <div>
+                <span>Faculty</span>
+                <strong>{selectedStudent.faculty}</strong>
+              </div>
+              <div>
+                <span>Department</span>
+                <strong>{selectedStudent.department}</strong>
+              </div>
+              <div>
+                <span>Academic Year</span>
+                <strong>{selectedStudent.academicYear}</strong>
+              </div>
+              <div>
+                <span>Total Records</span>
+                <strong>{selectedStudent.recordsCount}</strong>
+              </div>
+              <div>
+                <span>Total Skills</span>
+                <strong>{selectedStudent.skillsCount}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default StudentsManagement;
