@@ -1,0 +1,360 @@
+.add-record-page {
+  min-height: 100vh;
+  background: var(--background);
+  font-family: var(--font-body);
+}
+
+.add-record-container {
+  width: min(950px, 90%);
+  margin: 0 auto;
+  padding: 45px 0 75px;
+}
+
+.add-record-heading {
+  margin-bottom: 30px;
+}
+
+.add-back-link {
+  display: inline-block;
+  margin-bottom: 28px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.add-back-link:hover {
+  color: var(--gold);
+}
+
+.add-record-eyebrow {
+  display: block;
+  color: var(--gold);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  margin-bottom: 9px;
+}
+
+.add-record-heading h1 {
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 34px;
+  margin-bottom: 9px;
+}
+
+.add-record-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.add-record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.add-form-section {
+  padding: 28px;
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--card-radius);
+}
+
+.add-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 27px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.add-section-heading > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 37px;
+  height: 37px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--soft-gold);
+  color: #a77b2d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.add-section-heading h2 {
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+.add-section-heading p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.add-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 18px;
+}
+
+.add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.add-full-width {
+  grid-column: 1 / -1;
+}
+
+.add-field label {
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.add-field input,
+.add-field select,
+.add-field textarea {
+  width: 100%;
+  padding: 12px 13px;
+  color: var(--text-color);
+  background: var(--white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--button-radius);
+  outline: none;
+  font-size: 12px;
+  transition: var(--transition);
+}
+
+.add-field input,
+.add-field select {
+  min-height: 44px;
+}
+
+.add-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.add-field input:focus,
+.add-field select:focus,
+.add-field textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(213, 168, 79, 0.12);
+}
+
+.add-field input::placeholder,
+.add-field textarea::placeholder {
+  color: #98a2b3;
+}
+
+.add-description-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.add-error {
+  color: #b54747;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.add-upload-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.add-upload-label {
+  min-height: 165px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 20px;
+  border: 1px dashed #cbd3df;
+  border-radius: var(--card-radius);
+  background: #fafbfd;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.add-upload-label:hover {
+  border-color: var(--gold);
+  background: #fffdf8;
+}
+
+.add-upload-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--soft-gold);
+  color: #a77b2d;
+  font-size: 22px;
+}
+
+.add-upload-label strong {
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.add-upload-label > span:last-of-type {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.add-upload-label input {
+  display: none;
+}
+
+.add-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--button-radius);
+}
+
+.add-image-preview img {
+  width: 58px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.add-image-preview > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.add-image-preview strong {
+  overflow-wrap: anywhere;
+  color: var(--navy);
+  font-size: 11px;
+}
+
+.add-image-preview span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.add-image-preview button {
+  padding: 7px 10px;
+  border: 1px solid #f0d5d5;
+  border-radius: 5px;
+  background: white;
+  color: #b54747;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.add-success-message {
+  padding: 13px 15px;
+  border: 1px solid #cde7d5;
+  border-radius: var(--button-radius);
+  background: var(--soft-green);
+  color: #39845a;
+  font-size: 12px;
+}
+
+.add-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding-top: 5px;
+}
+
+.add-cancel-button,
+.add-submit-button {
+  min-height: 43px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: var(--button-radius);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: var(--transition);
+}
+
+.add-cancel-button {
+  border: 1px solid var(--border-color);
+  background: var(--white);
+  color: var(--text-color);
+}
+
+.add-cancel-button:hover {
+  background: #f0f2f5;
+}
+
+.add-submit-button {
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.add-submit-button:hover {
+  background: #263b66;
+}
+
+@media (max-width: 650px) {
+  .add-record-container {
+    width: 92%;
+    padding-top: 30px;
+  }
+
+  .add-form-section {
+    padding: 20px 16px;
+  }
+
+  .add-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .add-full-width {
+    grid-column: auto;
+  }
+
+  .add-record-heading h1 {
+    font-size: 29px;
+  }
+}
+
+@media (max-width: 420px) {
+  .add-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .add-cancel-button,
+  .add-submit-button {
+    width: 100%;
+  }
+
+  .add-image-preview {
+    flex-wrap: wrap;
+  }
+}

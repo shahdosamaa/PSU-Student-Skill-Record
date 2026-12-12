@@ -22,12 +22,14 @@ function Profile() {
   return (
     <main className="profile-page">
       <Navbar
-        actions={[
-          { label: "Home", to: "/", variant: "text" },
-          { label: "Log Out", to: "/login", variant: "text" },
+        links={[
+          { label: "Home", to: "/" },
+          { label: "My Profile", to: "/profile" },
+          { label: "My Records", to: "/my-records" },
+          { label: "My Skills", to: "/my-skills" },
         ]}
+        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
       />
-
       <div className="profile-container">
         <div className="profile-page-heading">
           <div>

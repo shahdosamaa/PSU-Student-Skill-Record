@@ -34,11 +34,13 @@ function EditProfile() {
     <div className="edit-profile-page">
       {/* NAVBAR */}
       <Navbar
-        actions={[
-          { label: "Home", to: "/", variant: "text" },
-          { label: "My Profile", to: "/profile", variant: "text" },
-          { label: "Log Out", to: "/login", variant: "text" },
+        links={[
+          { label: "Home", to: "/" },
+          { label: "My Profile", to: "/profile" },
+          { label: "My Records", to: "/my-records" },
+          { label: "My Skills", to: "/my-skills" },
         ]}
+        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
       />
 
       {/* EDIT PROFILE CONTENT */}
