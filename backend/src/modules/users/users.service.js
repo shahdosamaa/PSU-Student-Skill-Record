@@ -1,17 +1,193 @@
-// Get current user's profile
+import prisma from "../../db.js";
+
 export const getMyProfile = async (userId) => {
-    // Database integration will be added after receiving the approved schema
-    throw new Error("User profile service is not implemented yet");
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+      studentProfile: {
+        select: {
+          id: true,
+          studentId: true,
+          faculty: true,
+          department: true,
+          academicYear: true,
+          bio: true,
+          profilePhotoUrl: true,
+          isPortfolioPublic: true,
+        },
+      },
+    },
+  });
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return user;
 };
 
-// Update current user's profile
 export const updateMyProfile = async (userId, data) => {
-    // Database integration will be added after receiving the approved schema
-    throw new Error("User profile update is not implemented yet");
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+
+  if (!existingUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const {
+    fullName,
+    studentId,
+    faculty,
+    department,
+    academicYear,
+    bio,
+    profilePhotoUrl,
+  } = data;
+
+    try {
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(fullName !== undefined && { fullName }),
+
+        studentProfile: {
+          update: {
+            ...(studentId !== undefined && { studentId }),
+            ...(faculty !== undefined && { faculty }),
+            ...(department !== undefined && { department }),
+            ...(academicYear !== undefined && { academicYear }),
+            ...(bio !== undefined && { bio }),
+            ...(profilePhotoUrl !== undefined && { profilePhotoUrl }),
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: true,
+        studentProfile: {
+          select: {
+            id: true,
+            studentId: true,
+            faculty: true,
+            department: true,
+            academicYear: true,
+            bio: true,
+            profilePhotoUrl: true,
+            isPortfolioPublic: true,
+          },
+        },
+      },
+    });
+
+    return updatedUser;
+
+  } catch (error) {
+    if (error.code === "P2002") {
+      const duplicateError = new Error(
+        "This Student ID is already registered"
+      );
+      duplicateError.statusCode = 409;
+      throw duplicateError;
+    }
+
+    throw error;
+  }
+    try {
+    const updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(fullName !== undefined && { fullName }),
+
+        studentProfile: {
+          update: {
+            ...(studentId !== undefined && { studentId }),
+            ...(faculty !== undefined && { faculty }),
+            ...(department !== undefined && { department }),
+            ...(academicYear !== undefined && { academicYear }),
+            ...(bio !== undefined && { bio }),
+            ...(profilePhotoUrl !== undefined && { profilePhotoUrl }),
+          },
+        },
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: true,
+        studentProfile: {
+          select: {
+            id: true,
+            studentId: true,
+            faculty: true,
+            department: true,
+            academicYear: true,
+            bio: true,
+            profilePhotoUrl: true,
+            isPortfolioPublic: true,
+          },
+        },
+      },
+    });
+
+    return updatedUser;
+
+  } catch (error) {
+    if (error.code === "P2002") {
+      const duplicateError = new Error(
+        "This Student ID is already registered"
+      );
+      duplicateError.statusCode = 409;
+      throw duplicateError;
+    }
+
+    throw error;
+  }
 };
 
-// Get another user's public profile
 export const getUserById = async (userId) => {
-    // Database integration will be added after receiving the approved schema
-    throw new Error("User lookup is not implemented yet");
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+      studentProfile: {
+        select: {
+          id: true,
+          studentId: true,
+          faculty: true,
+          department: true,
+          academicYear: true,
+          bio: true,
+          profilePhotoUrl: true,
+          isPortfolioPublic: true,
+        },
+      },
+    },
+  });
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return user;
 };

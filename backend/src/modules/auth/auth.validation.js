@@ -12,10 +12,12 @@ export const registerSchema = z.object({
         .email("Please enter a valid email")
         .max(255, "Email cannot exceed 255 characters")
         .transform((email) => email.toLowerCase()),
-
     password: z.string()
-        .min(8, "Password must be at least 8 characters")
-        .max(72, "Password cannot exceed 72 characters")
+    .min(8, "Password must be at least 8 characters")
+    .refine(
+        (password) => Buffer.byteLength(password, "utf8") <= 72,
+        "Password cannot exceed 72 bytes"
+    )
 });
 
 // Login validation

@@ -8,6 +8,11 @@ import {
 
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/authorize.js";
+import { validate } from "../../middlewares/validate.js";
+import {
+  updateProfileSchema,
+  userIdSchema
+} from "./users.validation.js";
 
 const router = Router();
 
@@ -15,9 +20,20 @@ const router = Router();
 router.get("/me", authenticate, getMe);
 
 // Update current user's profile
-router.patch("/me", authenticate, updateMe);
+router.patch(
+  "/me",
+  authenticate,
+  validate(updateProfileSchema),
+  updateMe
+);
 
 // Only Admin can access another user's account data
-router.get("/:id", authenticate, authorize("Admin"), getUser);
+router.get(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  validate(userIdSchema, "params"),
+  getUser
+);
 
 export default router;
