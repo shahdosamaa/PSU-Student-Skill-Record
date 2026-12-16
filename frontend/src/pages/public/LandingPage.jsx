@@ -176,9 +176,11 @@ function LandingPage() {
 
         <div className="record-grid">
           {recordTypes.map((record) => (
-            <article className="record-card" key={record.number}>
-              <span className="record-number">{record.number}</span>
-              <div className="record-rule" />
+            <article className="landing-record-card" key={record.number}>
+              <span className="landing-record-number">{record.number}</span>
+
+              <div className="landing-record-rule" />
+
               <h3>{record.title}</h3>
               <p>{record.description}</p>
             </article>
