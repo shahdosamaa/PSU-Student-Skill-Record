@@ -4,6 +4,7 @@ import express from "express";
 import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
+import recordsRoutes from "./modules/records/records.routes.js";
 
 import {
   notFound,
@@ -30,6 +31,9 @@ app.use("/api/v1/users", usersRoutes);
 
 // Categories routes
 app.use("/api/v1/categories", categoriesRoutes);
+
+// Records routes
+app.use("/api/v1/records", recordsRoutes);
 
 // Handle unknown routes
 app.use(notFound);
