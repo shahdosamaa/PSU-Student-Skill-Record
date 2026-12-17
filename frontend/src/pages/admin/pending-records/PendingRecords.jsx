@@ -201,11 +201,6 @@ function PendingRecords() {
           </div>
         </section>
 
-        <div className="pending-demo-notice">
-          <span>ⓘ</span>
-          Records are loaded from the university database.
-        </div>
-
         {error && (
           <p role="alert" className="pending-error-message">
             {error}

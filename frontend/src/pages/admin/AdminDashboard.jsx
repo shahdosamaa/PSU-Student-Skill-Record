@@ -8,7 +8,6 @@ function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [pendingRecords, setPendingRecords] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   // Fetch dashboard statistics and pending records from backend
   useEffect(() => {
@@ -28,9 +27,9 @@ function AdminDashboard() {
           Array.isArray(pendingResponse.data) ? pendingResponse.data : [],
         );
       } catch (err) {
-        if (!isMounted) return;
-
-        setError(err.message || "Failed to load dashboard data.");
+        if (isMounted) {
+          console.error("Failed to load dashboard data:", err);
+        }
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -291,18 +290,6 @@ function AdminDashboard() {
             </Link>
           </div>
         </section>
-
-        {/* Backend Connection Status */}
-        <div className="admin-prototype-notice">
-          <span>ⓘ</span>
-          <p>
-            {error
-              ? `Unable to load dashboard data: ${error}`
-              : loading
-                ? "Loading dashboard data from the backend..."
-                : "Dashboard statistics and pending records are connected to the backend."}
-          </p>
-        </div>
       </main>
     </div>
   );
