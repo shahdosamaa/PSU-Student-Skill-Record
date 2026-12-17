@@ -230,8 +230,11 @@ function EditRecord() {
         studentRole: formData.studentRole.trim(),
         description: formData.description.trim(),
 
-        startDate: formData.startDate || null,
-        completionDate: formData.completionDate || null,
+        ...(formData.startDate ? { startDate: formData.startDate } : {}),
+
+        ...(formData.completionDate
+          ? { completionDate: formData.completionDate }
+          : {}),
 
         links: links
           .filter((link) => link.url.trim())

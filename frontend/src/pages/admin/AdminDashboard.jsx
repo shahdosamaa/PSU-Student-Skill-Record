@@ -88,8 +88,6 @@ function AdminDashboard() {
               university student skill platform.
             </p>
           </div>
-
-          <div className="admin-welcome-icon">✦</div>
         </section>
 
         {/* System Statistics */}
