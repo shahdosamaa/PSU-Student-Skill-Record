@@ -1,67 +1,93 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "../../../components/layout/Navbar";
+import { apiRequest } from "../../../services/api";
 import "./MySkills.css";
 
-const skillOptions = {
-  "Technical Skills": [
-    "Python",
-    "Java",
-    "JavaScript",
-    "C++",
-    "HTML",
-    "CSS",
-    "React",
-    "Node.js",
-    "SQL",
-    "Database Design",
-    "Data Analysis",
-    "Machine Learning",
-    "UI/UX Design",
-    "Git & GitHub",
-  ],
-  "Soft Skills": [
-    "Communication",
-    "Teamwork",
-    "Problem Solving",
-    "Leadership",
-    "Time Management",
-    "Critical Thinking",
-    "Adaptability",
-    "Creativity",
-    "Presentation Skills",
-    "Decision Making",
-  ],
-};
-
-const getSavedSkills = () => {
-  try {
-    const savedSkills = localStorage.getItem("studentSkills");
-
-    if (savedSkills) {
-      const parsedSkills = JSON.parse(savedSkills);
-      return Array.isArray(parsedSkills) ? parsedSkills : [];
-    }
-
-    return [];
-  } catch (error) {
-    console.error("Error loading skills:", error);
-    return [];
-  }
-};
-
 function MySkills() {
-  const [skills, setSkills] = useState(getSavedSkills);
-  const [selectedType, setSelectedType] = useState("Technical Skills");
+  const [availableSkills, setAvailableSkills] = useState([]);
+  const [skills, setSkills] = useState([]);
+
+  const [selectedType, setSelectedType] = useState("TECHNICAL");
   const [selectedSkill, setSelectedSkill] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const availableSkills = skillOptions[selectedType].filter(
+  // Load available skills and the student's saved skills.
+  useEffect(() => {
+    const loadSkills = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const [allSkillsResponse, mySkillsResponse] = await Promise.all([
+          apiRequest("/api/v1/skills"),
+          apiRequest("/api/v1/skills/my-skills"),
+        ]);
+
+        const allSkills = allSkillsResponse.data || [];
+        const mySkills = mySkillsResponse.data || [];
+
+        setAvailableSkills(allSkills);
+
+        // The backend returns StudentSkill rows containing a nested skill.
+        const savedSkills = mySkills.map((item) => item.skill).filter(Boolean);
+
+        setSkills(savedSkills);
+      } catch (err) {
+        setError(err.message || "Failed to load skills.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadSkills();
+  }, []);
+
+  // Get skills available for the selected type.
+  const filteredAvailableSkills = availableSkills.filter(
     (skill) =>
-      !skills.some((item) => item.name === skill && item.type === selectedType),
+      skill.type === selectedType &&
+      !skills.some((item) => item.id === skill.id),
   );
 
-  const handleAddSkill = (event) => {
+  // Save the complete selected skills list to the backend.
+  const saveSkills = async (updatedSkills, successText) => {
+    try {
+      setSaving(true);
+      setError("");
+      setSuccessMessage("");
+
+      const response = await apiRequest("/api/v1/skills/my-skills", {
+        method: "PUT",
+        body: JSON.stringify({
+          skillIds: updatedSkills.map((skill) => skill.id),
+        }),
+      });
+
+      // Use the updated data returned by the backend.
+      const savedSkills = (response.data || [])
+        .map((item) => item.skill)
+        .filter(Boolean);
+
+      setSkills(savedSkills);
+      setSuccessMessage(successText);
+
+      setTimeout(() => {
+        setSuccessMessage("");
+      }, 2500);
+    } catch (err) {
+      setError(err.message || "Failed to save skills.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Add a skill.
+  const handleAddSkill = async (event) => {
     event.preventDefault();
 
     if (!selectedSkill) {
@@ -69,55 +95,44 @@ function MySkills() {
       return;
     }
 
-    const alreadyExists = skills.some(
-      (item) => item.name === selectedSkill && item.type === selectedType,
+    if (saving) return;
+
+    const skillToAdd = availableSkills.find(
+      (skill) => skill.id === selectedSkill,
     );
+
+    if (!skillToAdd) {
+      setError("Selected skill was not found.");
+      return;
+    }
+
+    const alreadyExists = skills.some((skill) => skill.id === skillToAdd.id);
 
     if (alreadyExists) {
       setError("You have already added this skill.");
       return;
     }
 
-    const newSkill = {
-      id: Date.now(),
-      name: selectedSkill,
-      type: selectedType,
-    };
+    const updatedSkills = [...skills, skillToAdd];
 
-    const updatedSkills = [...skills, newSkill];
-
-    setSkills(updatedSkills);
-
-    localStorage.setItem("studentSkills", JSON.stringify(updatedSkills));
+    await saveSkills(updatedSkills, "Skill added successfully!");
 
     setSelectedSkill("");
-    setError("");
-    setSuccessMessage("Skill added successfully!");
-
-    setTimeout(() => {
-      setSuccessMessage("");
-    }, 2500);
   };
 
-  const handleDeleteSkill = (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this skill?",
-    );
-
-    if (!confirmed) return;
+  // Remove a skill without showing a confirmation alert.
+  const handleDeleteSkill = async (id) => {
+    if (saving) return;
 
     const updatedSkills = skills.filter((skill) => skill.id !== id);
 
-    setSkills(updatedSkills);
-
-    localStorage.setItem("studentSkills", JSON.stringify(updatedSkills));
+    await saveSkills(updatedSkills, "Skill removed successfully!");
   };
 
-  const technicalSkills = skills.filter(
-    (skill) => skill.type === "Technical Skills",
-  );
+  // Separate technical and soft skills.
+  const technicalSkills = skills.filter((skill) => skill.type === "TECHNICAL");
 
-  const softSkills = skills.filter((skill) => skill.type === "Soft Skills");
+  const softSkills = skills.filter((skill) => skill.type === "SOFT");
 
   return (
     <div className="my-skills-page">
@@ -175,7 +190,6 @@ function MySkills() {
         <section className="add-skill-section">
           <div className="skills-section-heading">
             <div>
-              <span className="skills-section-number">01</span>
               <h2>Add a New Skill</h2>
               <p>Select a skill from the available predefined list.</p>
             </div>
@@ -188,14 +202,16 @@ function MySkills() {
               <select
                 id="skillType"
                 value={selectedType}
+                disabled={loading || saving}
                 onChange={(event) => {
                   setSelectedType(event.target.value);
                   setSelectedSkill("");
                   setError("");
+                  setSuccessMessage("");
                 }}
               >
-                <option value="Technical Skills">Technical Skills</option>
-                <option value="Soft Skills">Soft Skills</option>
+                <option value="TECHNICAL">Technical Skills</option>
+                <option value="SOFT">Soft Skills</option>
               </select>
             </div>
 
@@ -205,6 +221,7 @@ function MySkills() {
               <select
                 id="skillName"
                 value={selectedSkill}
+                disabled={loading || saving}
                 onChange={(event) => {
                   setSelectedSkill(event.target.value);
                   setError("");
@@ -212,9 +229,9 @@ function MySkills() {
               >
                 <option value="">Choose a skill</option>
 
-                {availableSkills.map((skill) => (
-                  <option key={skill} value={skill}>
-                    {skill}
+                {filteredAvailableSkills.map((skill) => (
+                  <option key={skill.id} value={skill.id}>
+                    {skill.name}
                   </option>
                 ))}
               </select>
@@ -223,11 +240,13 @@ function MySkills() {
             <button
               type="submit"
               className="add-skill-button"
-              disabled={!selectedSkill}
+              disabled={!selectedSkill || loading || saving}
             >
-              + Add Skill
+              {saving ? "Saving..." : "+ Add Skill"}
             </button>
           </form>
+
+          {loading && <p>Loading skills...</p>}
 
           {error && <p className="skill-error">{error}</p>}
 
@@ -238,7 +257,6 @@ function MySkills() {
         <section className="current-skills-section">
           <div className="skills-section-heading">
             <div>
-              <span className="skills-section-number">02</span>
               <h2>Your Skills</h2>
               <p>Manage the skills included in your student profile.</p>
             </div>
@@ -256,7 +274,9 @@ function MySkills() {
                 </div>
               </div>
 
-              {technicalSkills.length > 0 ? (
+              {loading ? (
+                <div className="skills-empty">Loading skills...</div>
+              ) : technicalSkills.length > 0 ? (
                 <div className="skills-list">
                   {technicalSkills.map((skill) => (
                     <div className="skill-item" key={skill.id}>
@@ -265,6 +285,7 @@ function MySkills() {
                       <button
                         type="button"
                         onClick={() => handleDeleteSkill(skill.id)}
+                        disabled={saving}
                         aria-label={`Remove ${skill.name}`}
                         title="Remove skill"
                       >
@@ -291,7 +312,9 @@ function MySkills() {
                 </div>
               </div>
 
-              {softSkills.length > 0 ? (
+              {loading ? (
+                <div className="skills-empty">Loading skills...</div>
+              ) : softSkills.length > 0 ? (
                 <div className="skills-list">
                   {softSkills.map((skill) => (
                     <div className="skill-item" key={skill.id}>
@@ -300,6 +323,7 @@ function MySkills() {
                       <button
                         type="button"
                         onClick={() => handleDeleteSkill(skill.id)}
+                        disabled={saving}
                         aria-label={`Remove ${skill.name}`}
                         title="Remove skill"
                       >

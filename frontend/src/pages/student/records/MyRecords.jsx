@@ -1,100 +1,47 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../../components/layout/Navbar";
+import { apiRequest } from "../../../services/api";
 import "./MyRecords.css";
 
-// Sample records
-const initialRecords = [
-  {
-    id: 1,
-    title: "Web Development Training",
-    category: "Training & Internships",
-    organization: "ITI",
-    date: "2026-08-15",
-    status: "Approved",
-    description: "Completed practical training in modern web development.",
-  },
-  {
-    id: 2,
-    title: "React Fundamentals",
-    category: "Courses & Certifications",
-    organization: "Coursera",
-    date: "2026-09-20",
-    status: "Pending",
-    description: "Successfully completed a course covering React fundamentals.",
-  },
-  {
-    id: 3,
-    title: "Student Management System",
-    category: "Projects",
-    organization: "University Project",
-    date: "2026-10-10",
-    status: "Approved",
-    description: "Developed a student management system as a team project.",
-  },
-  {
-    id: 4,
-    title: "Tech Innovation Workshop",
-    category: "Workshops & Events",
-    organization: "Port Said University",
-    date: "2026-11-05",
-    status: "Rejected",
-    description: "Participated in a technology and innovation workshop.",
-  },
-];
-
-// Load saved records and merge them with sample records.
-const getInitialRecords = () => {
-  try {
-    const savedRecords = localStorage.getItem("studentRecords");
-
-    if (savedRecords !== null) {
-      const parsedRecords = JSON.parse(savedRecords);
-
-      if (Array.isArray(parsedRecords)) {
-        const mergedRecords = [...parsedRecords];
-
-        initialRecords.forEach((sampleRecord) => {
-          const alreadyExists = mergedRecords.some(
-            (record) => record.id === sampleRecord.id,
-          );
-
-          if (!alreadyExists) {
-            mergedRecords.push(sampleRecord);
-          }
-        });
-
-        localStorage.setItem("studentRecords", JSON.stringify(mergedRecords));
-
-        return mergedRecords;
-      }
-    }
-
-    localStorage.setItem("studentRecords", JSON.stringify(initialRecords));
-
-    return initialRecords;
-  } catch (error) {
-    console.error("Error loading records:", error);
-    return initialRecords;
-  }
-};
-
-const categories = [
-  "All Categories",
-  "Courses & Certifications",
-  "Training & Internships",
-  "Projects",
-  "Workshops & Events",
-  "Competitions & Awards",
-];
-
 function MyRecords() {
-  const [records, setRecords] = useState(getInitialRecords);
+  const [records, setRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
 
-  // Selected image for large preview.
-  const [selectedEvidence, setSelectedEvidence] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState(null);
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
+  // Load real records from the backend.
+  const loadRecords = async () => {
+    try {
+      setError("");
+
+      const response = await apiRequest("/api/v1/records");
+
+      setRecords(response.data || []);
+    } catch (err) {
+      console.error("Error loading records:", err);
+      setError(err.message || "Could not load your records.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRecords();
+  }, []);
+
+  // Get categories from the loaded records.
+  const categories = useMemo(() => {
+    const names = records
+      .map((record) => record.category?.name)
+      .filter(Boolean);
+
+    return ["All Categories", ...new Set(names)];
+  }, [records]);
 
   // Search and category filtering.
   const filteredRecords = useMemo(() => {
@@ -108,7 +55,7 @@ function MyRecords() {
 
       const matchesCategory =
         selectedCategory === "All Categories" ||
-        record.category === selectedCategory;
+        record.category?.name === selectedCategory;
 
       return matchesSearch && matchesCategory;
     });
@@ -116,26 +63,63 @@ function MyRecords() {
 
   // Statistics.
   const approvedCount = records.filter(
-    (record) => record.status === "Approved",
+    (record) => record.status === "APPROVED",
   ).length;
 
   const pendingCount = records.filter(
-    (record) => record.status === "Pending",
+    (record) => record.status === "PENDING",
   ).length;
 
-  // Delete record and update localStorage.
-  const handleDelete = (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this record?",
-    );
+  const rejectedCount = records.filter(
+    (record) => record.status === "REJECTED",
+  ).length;
 
-    if (!confirmed) return;
+  // Format dates.
+  const formatDate = (date) => {
+    if (!date) return null;
 
-    const updatedRecords = records.filter((record) => record.id !== id);
+    return new Date(date).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
-    setRecords(updatedRecords);
+  // Delete directly without browser confirmation alerts.
+  const handleDelete = async (id) => {
+    if (deletingId) return;
 
-    localStorage.setItem("studentRecords", JSON.stringify(updatedRecords));
+    setDeletingId(id);
+    setError("");
+    setSuccessMessage("");
+
+    try {
+      await apiRequest(`/api/v1/records/${id}`, {
+        method: "DELETE",
+      });
+
+      setRecords((previous) => previous.filter((record) => record.id !== id));
+
+      setSuccessMessage("Record deleted successfully.");
+    } catch (err) {
+      console.error("Error deleting record:", err);
+      setError(err.message || "Could not delete this record.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    switch (status) {
+      case "APPROVED":
+        return "Approved";
+      case "REJECTED":
+        return "Rejected";
+      case "PENDING":
+        return "Pending";
+      default:
+        return status || "Pending";
+    }
   };
 
   return (
@@ -212,6 +196,13 @@ function MyRecords() {
             </span>
           </div>
 
+          {/* Messages */}
+          {error && <div className="add-error">{error}</div>}
+
+          {successMessage && (
+            <div className="add-success-message">{successMessage}</div>
+          )}
+
           {/* Search and Filters */}
           <div className="records-filters">
             <div className="records-search">
@@ -238,214 +229,130 @@ function MyRecords() {
           </div>
 
           {/* Records List */}
-          {filteredRecords.length > 0 ? (
+          {isLoading ? (
+            <div className="records-empty">
+              <h3>Loading records...</h3>
+            </div>
+          ) : filteredRecords.length > 0 ? (
             <div className="records-list">
-              {filteredRecords.map((record) => (
-                <article className="record-card" key={record.id}>
-                  <div className="record-main">
-                    <div className="record-category-icon">▤</div>
+              {filteredRecords.map((record) => {
+                const status = record.status || "PENDING";
+                const startDate = formatDate(record.startDate);
+                const completionDate = formatDate(record.completionDate);
 
-                    <div className="record-details">
-                      <div className="record-title-row">
-                        <h3>{record.title}</h3>
+                return (
+                  <article className="record-card" key={record.id}>
+                    <div className="record-main">
+                      <div className="record-category-icon">▤</div>
 
-                        <span
-                          className={`record-status status-${(
-                            record.status || "Pending"
-                          ).toLowerCase()}`}
-                        >
-                          {record.status || "Pending"}
-                        </span>
-                      </div>
+                      <div className="record-details">
+                        <div className="record-title-row">
+                          <h3>{record.title}</h3>
 
-                      <span className="record-category">{record.category}</span>
-
-                      <p className="record-description">{record.description}</p>
-
-                      <div className="record-meta">
-                        <span>▣ {record.organization}</span>
-
-                        <span>
-                          ◷{" "}
-                          {record.date
-                            ? new Date(
-                                `${record.date}T00:00:00`,
-                              ).toLocaleDateString("en-GB", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              })
-                            : "Date not specified"}
-                        </span>
-                      </div>
-
-                      {/* Supporting Image */}
-                      {record.evidencePreview && (
-                        <div
-                          style={{
-                            marginTop: "15px",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "flex-start",
-                            gap: "8px",
-                          }}
-                        >
                           <span
-                            style={{
-                              fontSize: "13px",
-                              color: "#667085",
-                              fontWeight: "600",
-                            }}
+                            className={`record-status status-${status.toLowerCase()}`}
                           >
-                            Supporting Image
+                            {getStatusLabel(status)}
                           </span>
+                        </div>
+
+                        <span className="record-category">
+                          {record.category?.name || "Uncategorized"}
+                        </span>
+
+                        {record.description && (
+                          <p className="record-description">
+                            {record.description}
+                          </p>
+                        )}
+
+                        <div className="record-meta">
+                          {record.organization && (
+                            <span>▣ {record.organization}</span>
+                          )}
+
+                          {startDate && <span>Start: {startDate}</span>}
+
+                          {completionDate && (
+                            <span>Completed: {completionDate}</span>
+                          )}
+                        </div>
+
+                        {/* Evidence Links */}
+                        {record.links?.length > 0 && (
+                          <div className="record-evidence">
+                            {record.links.map((link) => (
+                              <a
+                                key={link.id || link.url}
+                                href={link.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {link.title || "View Evidence"}
+                              </a>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Related Skills */}
+                        {record.skills?.length > 0 && (
+                          <div className="record-evidence">
+                            <span>
+                              Skills:{" "}
+                              {record.skills
+                                .map((item) => item.skill?.name)
+                                .filter(Boolean)
+                                .join(", ")}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="record-actions">
+                      {status === "PENDING" && (
+                        <>
+                          <Link
+                            to={`/edit-record/${record.id}`}
+                            className="edit-record-button"
+                          >
+                            Edit
+                          </Link>
 
                           <button
                             type="button"
-                            onClick={() =>
-                              setSelectedEvidence({
-                                image: record.evidencePreview,
-                                title: record.title,
-                              })
-                            }
-                            style={{
-                              padding: 0,
-                              border: "none",
-                              background: "transparent",
-                              cursor: "pointer",
-                            }}
-                            aria-label="View supporting image"
+                            className="delete-record-button"
+                            onClick={() => handleDelete(record.id)}
+                            disabled={deletingId === record.id}
                           >
-                            <img
-                              src={record.evidencePreview}
-                              alt={`Evidence for ${record.title}`}
-                              style={{
-                                width: "140px",
-                                height: "100px",
-                                objectFit: "cover",
-                                borderRadius: "8px",
-                                border: "1px solid #e7ebf0",
-                                display: "block",
-                              }}
-                            />
+                            {deletingId === record.id
+                              ? "Deleting..."
+                              : "Delete"}
                           </button>
-
-                          <span
-                            style={{
-                              fontSize: "12px",
-                              color: "#667085",
-                            }}
-                          >
-                            Click image to view larger
-                          </span>
-                        </div>
+                        </>
                       )}
                     </div>
-                  </div>
-
-                  <div className="record-actions">
-                    <Link
-                      to={`/edit-record/${record.id}`}
-                      className="edit-record-button"
-                    >
-                      Edit
-                    </Link>
-
-                    <button
-                      type="button"
-                      className="delete-record-button"
-                      onClick={() => handleDelete(record.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="records-empty">
               <span>▤</span>
 
-              <h3>No records found</h3>
+              <h3>
+                {records.length === 0 ? "No records yet" : "No records found"}
+              </h3>
 
-              <p>Try changing your search or category filter.</p>
+              <p>
+                {records.length === 0
+                  ? "Start by adding your first achievement."
+                  : "Try changing your search or category filter."}
+              </p>
             </div>
           )}
         </section>
       </main>
-
-      {/* Large Image Preview */}
-      {selectedEvidence && (
-        <div
-          onClick={() => setSelectedEvidence(null)}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0, 0, 0, 0.8)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            padding: "20px",
-            zIndex: 9999,
-          }}
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            style={{
-              background: "#ffffff",
-              padding: "20px",
-              borderRadius: "12px",
-              maxWidth: "850px",
-              width: "100%",
-              maxHeight: "90vh",
-              overflow: "auto",
-              position: "relative",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setSelectedEvidence(null)}
-              style={{
-                position: "absolute",
-                top: "10px",
-                right: "12px",
-                border: "none",
-                background: "#f1f3f5",
-                borderRadius: "50%",
-                width: "32px",
-                height: "32px",
-                fontSize: "20px",
-                cursor: "pointer",
-              }}
-              aria-label="Close image preview"
-            >
-              ×
-            </button>
-
-            <h3
-              style={{
-                color: "#172446",
-                margin: "5px 35px 15px 0",
-                fontSize: "18px",
-              }}
-            >
-              {selectedEvidence.title}
-            </h3>
-
-            <img
-              src={selectedEvidence.image}
-              alt={`Supporting image for ${selectedEvidence.title}`}
-              style={{
-                display: "block",
-                width: "100%",
-                maxHeight: "70vh",
-                objectFit: "contain",
-                borderRadius: "8px",
-              }}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
