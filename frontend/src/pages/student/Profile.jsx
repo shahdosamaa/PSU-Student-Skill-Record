@@ -2,24 +2,46 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
 import { getMyProfile } from "../../services/userService";
+import { apiRequest } from "../../services/api";
 import "./Profile.css";
 
 const professionalLinks = [
-  { name: "LinkedIn", description: "Professional profile", icon: "in" },
-  { name: "GitHub", description: "Projects and repositories", icon: "GH" },
-  { name: "Behance", description: "Creative portfolio", icon: "Bē" },
+  {
+    platform: "LINKEDIN",
+    name: "LinkedIn",
+    description: "Professional profile",
+    icon: "in",
+  },
+  {
+    platform: "GITHUB",
+    name: "GitHub",
+    description: "Projects and repositories",
+    icon: "GH",
+  },
+  {
+    platform: "BEHANCE",
+    name: "Behance",
+    description: "Creative portfolio",
+    icon: "Bē",
+  },
 ];
 
 function Profile() {
   const [student, setStudent] = useState(null);
+  const [savedLinks, setSavedLinks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function fetchProfile() {
       try {
-        const response = await getMyProfile();
-        setStudent(response.data);
+        const [profileResponse, linksResponse] = await Promise.all([
+          getMyProfile(),
+          apiRequest("/api/v1/professional-links"),
+        ]);
+
+        setStudent(profileResponse.data);
+        setSavedLinks(linksResponse.data || []);
       } catch (err) {
         setError(err.message || "Could not load your profile.");
       } finally {
@@ -47,12 +69,8 @@ function Profile() {
 
   const profile = student.studentProfile || {};
 
-  const initials = student.fullName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  const facultyName = profile.facultyInfo?.name || "Not added";
+  const departmentName = profile.departmentInfo?.name || "Not added";
 
   return (
     <main className="profile-page">
@@ -86,24 +104,24 @@ function Profile() {
               <img
                 src={profile.profilePhotoUrl}
                 alt={student.fullName}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "cover",
-                  borderRadius: "50%",
-                }}
+                className="profile-avatar-image"
               />
             ) : (
-              initials
+              <span className="profile-photo-placeholder">👤</span>
             )}
           </div>
 
           <div className="profile-main-info">
             <span className="profile-status">STUDENT PROFILE</span>
             <h2>{student.fullName}</h2>
-            <p>{profile.department || "Department not added"}</p>
+            <p>
+              {departmentName === "Not added"
+                ? "Department not added"
+                : departmentName}
+            </p>
             <span className="profile-university">
-              {profile.faculty || "Faculty not added"} · Port Said University
+              {facultyName === "Not added" ? "Faculty not added" : facultyName}{" "}
+              · Port Said University
             </span>
           </div>
         </section>
@@ -156,12 +174,12 @@ function Profile() {
 
               <div className="profile-detail">
                 <span>Faculty</span>
-                <strong>{profile.faculty || "Not added"}</strong>
+                <strong>{facultyName}</strong>
               </div>
 
               <div className="profile-detail">
                 <span>Department</span>
-                <strong>{profile.department || "Not added"}</strong>
+                <strong>{departmentName}</strong>
               </div>
 
               <div className="profile-detail">
@@ -197,18 +215,35 @@ function Profile() {
             </div>
 
             <div className="professional-links-list">
-              {professionalLinks.map((link) => (
-                <div className="professional-link-item" key={link.name}>
-                  <span className="professional-link-icon">{link.icon}</span>
+              {professionalLinks.map((link) => {
+                const savedLink = savedLinks.find(
+                  (item) => item.platform === link.platform,
+                );
 
-                  <div>
-                    <strong>{link.name}</strong>
-                    <small>{link.description}</small>
+                return (
+                  <div className="professional-link-item" key={link.platform}>
+                    <span className="professional-link-icon">{link.icon}</span>
+
+                    <div>
+                      <strong>{link.name}</strong>
+                      <small>{link.description}</small>
+                    </div>
+
+                    {savedLink?.url ? (
+                      <a
+                        href={savedLink.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="professional-link-url"
+                      >
+                        View Profile
+                      </a>
+                    ) : (
+                      <span className="link-not-added">Not added</span>
+                    )}
                   </div>
-
-                  <span className="link-not-added">Not added</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         </div>

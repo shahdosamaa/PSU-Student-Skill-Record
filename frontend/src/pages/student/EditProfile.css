@@ -261,6 +261,113 @@
   text-align: right;
 }
 
+/* REMOVE PHOTO CONFIRMATION MODAL */
+
+.photo-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 24, 40, 0.48);
+  backdrop-filter: blur(3px);
+}
+
+.photo-modal {
+  width: min(100%, 420px);
+  padding: 30px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 20px 60px rgba(16, 24, 40, 0.2);
+  text-align: center;
+  animation: photo-modal-appear 0.18s ease-out;
+}
+
+.photo-modal-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(213, 168, 79, 0.15);
+  color: var(--navy);
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.photo-modal h2 {
+  margin: 0 0 10px;
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 21px;
+}
+
+.photo-modal p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.photo-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.photo-modal-actions button {
+  min-width: 125px;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: var(--button-radius);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.photo-modal-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.photo-modal-cancel {
+  border: 1px solid #dfe4ec;
+  background: var(--white);
+  color: #475467;
+}
+
+.photo-modal-cancel:hover:not(:disabled) {
+  background: var(--background);
+}
+
+.photo-modal-remove {
+  border: 1px solid var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
+.photo-modal-remove:hover:not(:disabled) {
+  background: #24365f;
+}
+
+@keyframes photo-modal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* RESPONSIVE DESIGN */
 
 @media (max-width: 950px) {
@@ -305,5 +412,17 @@
 
   .profile-photo-actions {
     align-items: flex-start;
+  }
+
+  .photo-modal {
+    padding: 25px 20px;
+  }
+
+  .photo-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .photo-modal-actions button {
+    width: 100%;
   }
 }

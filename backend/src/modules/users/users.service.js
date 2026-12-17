@@ -1,4 +1,3 @@
-
 import prisma from "../../db.js";
 import supabase from "../../config/supabase.js";
 
@@ -74,14 +73,8 @@ export const updateMyProfile = async (userId, data) => {
     throw error;
   }
 
-  const {
-    fullName,
-    studentId,
-    facultyId,
-    departmentId,
-    academicYear,
-    bio,
-  } = data;
+  const { fullName, studentId, facultyId, departmentId, academicYear, bio } =
+    data;
 
   const currentProfile = existingUser.studentProfile;
 
@@ -93,14 +86,10 @@ export const updateMyProfile = async (userId, data) => {
 
   // Determine the resulting faculty and department
   const resultingFacultyId =
-    facultyId !== undefined
-      ? facultyId
-      : currentProfile.facultyId;
+    facultyId !== undefined ? facultyId : currentProfile.facultyId;
 
   let resultingDepartmentId =
-    departmentId !== undefined
-      ? departmentId
-      : currentProfile.departmentId;
+    departmentId !== undefined ? departmentId : currentProfile.departmentId;
 
   // If the faculty changes, clear the old department
   if (
@@ -128,9 +117,7 @@ export const updateMyProfile = async (userId, data) => {
   // A department cannot exist without a faculty
   if (resultingDepartmentId !== null) {
     if (resultingFacultyId === null) {
-      const error = new Error(
-        "A department must belong to a selected faculty"
-      );
+      const error = new Error("A department must belong to a selected faculty");
       error.statusCode = 400;
       throw error;
     }
@@ -146,7 +133,7 @@ export const updateMyProfile = async (userId, data) => {
 
     if (!department) {
       const error = new Error(
-        "The selected department does not belong to the selected faculty"
+        "The selected department does not belong to the selected faculty",
       );
       error.statusCode = 400;
       throw error;
@@ -189,9 +176,7 @@ export const updateMyProfile = async (userId, data) => {
     });
   } catch (error) {
     if (error.code === "P2002") {
-      const duplicateError = new Error(
-        "This Student ID is already registered"
-      );
+      const duplicateError = new Error("This Student ID is already registered");
       duplicateError.statusCode = 409;
       throw duplicateError;
     }
@@ -274,6 +259,66 @@ export const uploadProfilePhotoService = async (userId, file) => {
       profilePhotoUrl: data.publicUrl,
     },
   });
+
+  return updatedProfile;
+};
+
+// Remove profile photo
+export const removeProfilePhotoService = async (userId) => {
+  // Find the student's profile
+  const studentProfile = await prisma.studentProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      profilePhotoUrl: true,
+    },
+  });
+
+  if (!studentProfile) {
+    const error = new Error("Student profile not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // No photo is currently saved
+  if (!studentProfile.profilePhotoUrl) {
+    return studentProfile;
+  }
+
+  // Clear the photo URL from the database first
+  const updatedProfile = await prisma.studentProfile.update({
+    where: { id: studentProfile.id },
+    data: { profilePhotoUrl: null },
+  });
+
+  // Extract the file path from the Supabase public URL
+  const publicUrl = new URL(studentProfile.profilePhotoUrl);
+  const bucketPath = "/storage/v1/object/public/profile-photos/";
+
+  const pathIndex = publicUrl.pathname.indexOf(bucketPath);
+
+  if (pathIndex === -1) {
+    const error = new Error("Invalid profile photo URL");
+    error.statusCode = 500;
+    throw error;
+  }
+
+  const filePath = decodeURIComponent(
+    publicUrl.pathname.slice(pathIndex + bucketPath.length),
+  );
+
+  // Remove the image from Supabase Storage
+  const { error: deleteError } = await supabase.storage
+    .from("profile-photos")
+    .remove([filePath]);
+
+  if (deleteError) {
+    const error = new Error(
+      "Profile photo was removed from the profile, but storage cleanup failed.",
+    );
+    error.statusCode = 500;
+    throw error;
+  }
 
   return updatedProfile;
 };

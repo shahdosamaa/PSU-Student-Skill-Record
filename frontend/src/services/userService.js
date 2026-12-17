@@ -12,3 +12,22 @@ export function updateMyProfile(profileData) {
     body: JSON.stringify(profileData),
   });
 }
+
+// Upload current user's profile photo
+export function uploadProfilePhoto(photoFile) {
+  const formData = new FormData();
+
+  formData.append("profilePhoto", photoFile);
+
+  return apiRequest("/api/v1/users/me/profile-photo", {
+    method: "POST",
+    body: formData,
+    headers: {},
+  });
+}
+
+export function removeProfilePhoto() {
+  return apiRequest("/api/v1/users/me/profile-photo", {
+    method: "DELETE",
+  });
+}
