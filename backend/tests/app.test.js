@@ -237,3 +237,54 @@ test("Student record rejection and review history", async () => {
     }
   }
 });
+
+test("Admin can view users and update student account status", async () => {
+  let studentId;
+  let originalIsActive;
+
+  try {
+    // 1. Admin views all users
+    const usersResponse = await request(app)
+      .get("/api/v1/users")
+      .set("Authorization", `Bearer ${adminToken}`);
+
+    assert.equal(usersResponse.status, 200);
+    assert.equal(usersResponse.body.success, true);
+
+    const student = usersResponse.body.data.find(
+      (user) => user.role === "STUDENT"
+    );
+
+    assert.ok(student, "A student account is required");
+
+    studentId = student.id;
+    originalIsActive = student.isActive;
+
+    // 2. Deactivate student
+    const deactivateResponse = await request(app)
+      .patch(`/api/v1/users/${studentId}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ isActive: false });
+
+    assert.equal(deactivateResponse.status, 200);
+    assert.equal(deactivateResponse.body.data.isActive, false);
+
+    // 3. Activate student again
+    const activateResponse = await request(app)
+      .patch(`/api/v1/users/${studentId}/status`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ isActive: true });
+
+    assert.equal(activateResponse.status, 200);
+    assert.equal(activateResponse.body.data.isActive, true);
+
+  } finally {
+    // 4. Restore original account status
+    if (studentId && typeof originalIsActive === "boolean") {
+      await request(app)
+        .patch(`/api/v1/users/${studentId}/status`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ isActive: originalIsActive });
+    }
+  }
+});
