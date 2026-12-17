@@ -1,11 +1,11 @@
 import {
     getMyProfile,
     updateMyProfile,
-    getUserById
+    getUserById,
+    uploadProfilePhotoService
 } from "./users.service.js";
 
 import { asyncHandler } from "../../utils/asyncHandler.js";
-
 export const getMe = asyncHandler(async (req, res) => {
     const user = await getMyProfile(req.user.userId);
 
@@ -32,4 +32,17 @@ export const getUser = asyncHandler(async (req, res) => {
         success: true,
         data: user
     });
+});
+// Upload profile photo
+export const uploadProfilePhoto = asyncHandler(async (req, res) => {
+  const profile = await uploadProfilePhotoService(
+    req.user.userId,
+    req.file
+  );
+
+  res.status(200).json({
+    success: true,
+    message: "Profile photo uploaded successfully",
+    data: profile,
+  });
 });
