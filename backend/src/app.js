@@ -1,11 +1,10 @@
-
 import express from "express";
-
+import skillsRoutes from "./modules/skills/skills.routes.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import recordsRoutes from "./modules/records/records.routes.js";
-
+import professionalLinksRoutes from "./modules/professional-links/professional-links.routes.js";
 import {
   notFound,
   errorHandler,
@@ -35,10 +34,15 @@ app.use("/api/v1/categories", categoriesRoutes);
 // Records routes
 app.use("/api/v1/records", recordsRoutes);
 
+// Skills routes
+app.use("/api/v1/skills", skillsRoutes);
+
+// Professional Links routes
+app.use("/api/v1/professional-links", professionalLinksRoutes);
+
 // Handle unknown routes
 app.use(notFound);
 
 // Global error handler
 app.use(errorHandler);
-
 export default app;

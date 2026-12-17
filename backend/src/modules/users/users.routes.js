@@ -3,7 +3,8 @@ import { Router } from "express";
 import {
     getMe,
     updateMe,
-    getUser
+    getUser,
+    uploadProfilePhoto
 } from "./users.controller.js";
 
 import { authenticate } from "../../middlewares/authenticate.js";
@@ -13,6 +14,8 @@ import {
   updateProfileSchema,
   userIdSchema
 } from "./users.validation.js";
+
+import uploadProfilePhotoMiddleware from "../../middlewares/uploadProfilePhoto.js";
 
 const router = Router();
 
@@ -26,7 +29,14 @@ router.patch(
   validate(updateProfileSchema),
   updateMe
 );
-
+// Upload profile photo for current user
+router.post(
+  "/me/profile-photo",
+  authenticate,
+  authorize("STUDENT"),
+  uploadProfilePhotoMiddleware.single("profilePhoto"),
+  uploadProfilePhoto
+);
 // Only Admin can access another user's account data
 router.get(
   "/:id",

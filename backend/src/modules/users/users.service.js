@@ -1,5 +1,5 @@
 import prisma from "../../db.js";
-
+import supabase from "../../config/supabase.js";
 export const getMyProfile = async (userId) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -141,4 +141,55 @@ export const getUserById = async (userId) => {
   }
 
   return user;
+};
+// Upload profile photo
+export const uploadProfilePhotoService = async (userId, file) => {
+  if (!file) {
+    const error = new Error("Please select a profile photo");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const studentProfile = await prisma.studentProfile.findUnique({
+    where: { userId },
+    select: {
+      id: true,
+      profilePhotoUrl: true,
+    },
+  });
+
+  if (!studentProfile) {
+    const error = new Error("Student profile not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const fileExtension = file.mimetype.split("/")[1];
+  const filePath = `${userId}/profile-photo.${fileExtension}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("profile-photos")
+    .upload(filePath, file.buffer, {
+      contentType: file.mimetype,
+      upsert: true,
+    });
+
+  if (uploadError) {
+    const error = new Error("Failed to upload profile photo");
+    error.statusCode = 500;
+    throw error;
+  }
+
+  const { data } = supabase.storage
+    .from("profile-photos")
+    .getPublicUrl(filePath);
+
+  const updatedProfile = await prisma.studentProfile.update({
+    where: { id: studentProfile.id },
+    data: {
+      profilePhotoUrl: data.publicUrl,
+    },
+  });
+
+  return updatedProfile;
 };
