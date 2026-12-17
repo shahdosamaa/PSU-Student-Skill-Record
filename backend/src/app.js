@@ -5,6 +5,8 @@ import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import recordsRoutes from "./modules/records/records.routes.js";
 import professionalLinksRoutes from "./modules/professional-links/professional-links.routes.js";
+import facultiesRoutes from "./modules/faculties/faculties.routes.js";
+import academicYearsRoutes from "./modules/academic-years/academic-years.routes.js";
 import {
   notFound,
   errorHandler,
@@ -39,7 +41,10 @@ app.use("/api/v1/skills", skillsRoutes);
 
 // Professional Links routes
 app.use("/api/v1/professional-links", professionalLinksRoutes);
-
+// Faculties routes
+app.use("/api/v1/faculties", facultiesRoutes);
+// Academic Years routes
+app.use("/api/v1/academic-years", academicYearsRoutes);
 // Handle unknown routes
 app.use(notFound);
 

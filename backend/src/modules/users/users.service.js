@@ -1,5 +1,32 @@
+
 import prisma from "../../db.js";
 import supabase from "../../config/supabase.js";
+
+// Shared profile fields
+const studentProfileSelect = {
+  id: true,
+  studentId: true,
+  facultyId: true,
+  departmentId: true,
+  academicYear: true,
+  bio: true,
+  profilePhotoUrl: true,
+  isPortfolioPublic: true,
+  facultyInfo: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  departmentInfo: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+};
+
+// Get current user's profile
 export const getMyProfile = async (userId) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -11,16 +38,7 @@ export const getMyProfile = async (userId) => {
       isActive: true,
       createdAt: true,
       studentProfile: {
-        select: {
-          id: true,
-          studentId: true,
-          faculty: true,
-          department: true,
-          academicYear: true,
-          bio: true,
-          profilePhotoUrl: true,
-          isPortfolioPublic: true,
-        },
+        select: studentProfileSelect,
       },
     },
   });
@@ -34,11 +52,20 @@ export const getMyProfile = async (userId) => {
   return user;
 };
 
-
+// Update current user's profile
 export const updateMyProfile = async (userId, data) => {
   const existingUser = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true },
+    select: {
+      id: true,
+      studentProfile: {
+        select: {
+          id: true,
+          facultyId: true,
+          departmentId: true,
+        },
+      },
+    },
   });
 
   if (!existingUser) {
@@ -50,15 +77,84 @@ export const updateMyProfile = async (userId, data) => {
   const {
     fullName,
     studentId,
-    faculty,
-    department,
+    facultyId,
+    departmentId,
     academicYear,
     bio,
-    profilePhotoUrl,
   } = data;
 
+  const currentProfile = existingUser.studentProfile;
+
+  if (!currentProfile) {
+    const error = new Error("Student profile not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Determine the resulting faculty and department
+  const resultingFacultyId =
+    facultyId !== undefined
+      ? facultyId
+      : currentProfile.facultyId;
+
+  let resultingDepartmentId =
+    departmentId !== undefined
+      ? departmentId
+      : currentProfile.departmentId;
+
+  // If the faculty changes, clear the old department
+  if (
+    facultyId !== undefined &&
+    facultyId !== currentProfile.facultyId &&
+    departmentId === undefined
+  ) {
+    resultingDepartmentId = null;
+  }
+
+  // Validate faculty
+  if (resultingFacultyId !== null) {
+    const faculty = await prisma.faculty.findUnique({
+      where: { id: resultingFacultyId },
+      select: { id: true },
+    });
+
+    if (!faculty) {
+      const error = new Error("Faculty not found");
+      error.statusCode = 404;
+      throw error;
+    }
+  }
+
+  // A department cannot exist without a faculty
+  if (resultingDepartmentId !== null) {
+    if (resultingFacultyId === null) {
+      const error = new Error(
+        "A department must belong to a selected faculty"
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    // Ensure the department belongs to the selected faculty
+    const department = await prisma.department.findFirst({
+      where: {
+        id: resultingDepartmentId,
+        facultyId: resultingFacultyId,
+      },
+      select: { id: true },
+    });
+
+    if (!department) {
+      const error = new Error(
+        "The selected department does not belong to the selected faculty"
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+  }
+
   try {
-    const updatedUser = await prisma.user.update({
+    return await prisma.user.update({
       where: { id: userId },
       data: {
         ...(fullName !== undefined && { fullName }),
@@ -66,11 +162,18 @@ export const updateMyProfile = async (userId, data) => {
         studentProfile: {
           update: {
             ...(studentId !== undefined && { studentId }),
-            ...(faculty !== undefined && { faculty }),
-            ...(department !== undefined && { department }),
+            ...(facultyId !== undefined && { facultyId }),
+            ...(departmentId !== undefined && { departmentId }),
+
+            // Clear department automatically when faculty changes
+            ...(facultyId !== undefined &&
+              facultyId !== currentProfile.facultyId &&
+              departmentId === undefined && {
+                departmentId: null,
+              }),
+
             ...(academicYear !== undefined && { academicYear }),
             ...(bio !== undefined && { bio }),
-            ...(profilePhotoUrl !== undefined && { profilePhotoUrl }),
           },
         },
       },
@@ -80,21 +183,10 @@ export const updateMyProfile = async (userId, data) => {
         email: true,
         role: true,
         studentProfile: {
-          select: {
-            id: true,
-            studentId: true,
-            faculty: true,
-            department: true,
-            academicYear: true,
-            bio: true,
-            profilePhotoUrl: true,
-            isPortfolioPublic: true,
-          },
+          select: studentProfileSelect,
         },
       },
     });
-
-    return updatedUser;
   } catch (error) {
     if (error.code === "P2002") {
       const duplicateError = new Error(
@@ -108,7 +200,7 @@ export const updateMyProfile = async (userId, data) => {
   }
 };
 
-
+// Get user by ID
 export const getUserById = async (userId) => {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -120,16 +212,7 @@ export const getUserById = async (userId) => {
       isActive: true,
       createdAt: true,
       studentProfile: {
-        select: {
-          id: true,
-          studentId: true,
-          faculty: true,
-          department: true,
-          academicYear: true,
-          bio: true,
-          profilePhotoUrl: true,
-          isPortfolioPublic: true,
-        },
+        select: studentProfileSelect,
       },
     },
   });
@@ -142,6 +225,7 @@ export const getUserById = async (userId) => {
 
   return user;
 };
+
 // Upload profile photo
 export const uploadProfilePhotoService = async (userId, file) => {
   if (!file) {
@@ -165,7 +249,7 @@ export const uploadProfilePhotoService = async (userId, file) => {
   }
 
   const fileExtension = file.mimetype.split("/")[1];
-  const filePath = `${userId}/profile-photo.${fileExtension}`;
+  const filePath = `${userId}/profile-photo-${Date.now()}.${fileExtension}`;
 
   const { error: uploadError } = await supabase.storage
     .from("profile-photos")

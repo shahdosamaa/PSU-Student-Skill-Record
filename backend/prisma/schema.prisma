@@ -59,6 +59,8 @@ model StudentProfile {
   studentId         String?  @unique @map("student_id") @db.VarChar(50)
   faculty           String?  @db.VarChar(150)
   department        String?  @db.VarChar(150)
+  facultyId         String?  @map("faculty_id") @db.Uuid
+  departmentId      String?  @map("department_id") @db.Uuid
   academicYear      String?  @map("academic_year") @db.VarChar(50)
   bio               String?  @db.Text
   profilePhotoUrl   String?  @map("profile_photo_url") @db.Text
@@ -67,6 +69,8 @@ model StudentProfile {
   updatedAt         DateTime @updatedAt @map("updated_at")
 
   user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  facultyInfo       Faculty?           @relation(fields: [facultyId], references: [id], onDelete: SetNull)
+  departmentInfo    Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)  
   records          StudentRecord[]
   studentSkills    StudentSkill[]
   professionalLinks ProfessionalLink[]
@@ -74,6 +78,36 @@ model StudentProfile {
   @@map("student_profiles")
 }
 
+// ================= FACULTIES =================
+
+model Faculty {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  departments    Department[]
+  studentProfiles StudentProfile[]
+
+  @@map("faculties")
+}
+
+// ================= DEPARTMENTS =================
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  facultyId String   @map("faculty_id") @db.Uuid
+  name      String   @db.VarChar(150)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  faculty         Faculty          @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  studentProfiles StudentProfile[]
+
+  @@unique([facultyId, name])
+  @@index([facultyId])
+  @@map("departments")
+}
 // ================= RECORD CATEGORIES =================
 
 model RecordCategory {
