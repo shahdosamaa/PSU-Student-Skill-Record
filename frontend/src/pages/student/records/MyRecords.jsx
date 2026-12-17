@@ -4,24 +4,87 @@ import Navbar from "../../../components/layout/Navbar";
 import { apiRequest } from "../../../services/api";
 import "./MyRecords.css";
 
+// Format dates returned by the backend.
+const formatDate = (date) => {
+  if (!date) return "Date not specified";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Date not specified";
+  }
+
+  return parsedDate.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
 function MyRecords() {
   const [records, setRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
 
   const [isLoading, setIsLoading] = useState(true);
-  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
-  // Load real records from the backend.
+  // Load records from the backend when the page opens.
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchRecords = async () => {
+      try {
+        const response = await apiRequest("/api/v1/records", {
+          cache: "no-store",
+        });
+
+        if (!Array.isArray(response?.data)) {
+          throw new Error("Invalid records response from the server.");
+        }
+
+        if (isMounted) {
+          setRecords(response.data);
+          setError("");
+        }
+      } catch (err) {
+        console.error("Error loading records:", err);
+
+        if (isMounted) {
+          setError(err.message || "Could not load your records.");
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    fetchRecords();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Reload records when the user clicks Try Again.
   const loadRecords = async () => {
+    setIsLoading(true);
+    setError("");
+    setSuccessMessage("");
+
     try {
-      setError("");
+      const response = await apiRequest("/api/v1/records", {
+        cache: "no-store",
+      });
 
-      const response = await apiRequest("/api/v1/records");
+      if (!Array.isArray(response?.data)) {
+        throw new Error("Invalid records response from the server.");
+      }
 
-      setRecords(response.data || []);
+      setRecords(response.data);
     } catch (err) {
       console.error("Error loading records:", err);
       setError(err.message || "Could not load your records.");
@@ -30,17 +93,15 @@ function MyRecords() {
     }
   };
 
-  useEffect(() => {
-    loadRecords();
-  }, []);
-
-  // Get categories from the loaded records.
+  // Get categories from the records returned by the backend.
   const categories = useMemo(() => {
-    const names = records
-      .map((record) => record.category?.name)
-      .filter(Boolean);
+    const categoryNames = [
+      ...new Set(
+        records.map((record) => record.category?.name).filter(Boolean),
+      ),
+    ];
 
-    return ["All Categories", ...new Set(names)];
+    return ["All Categories", ...categoryNames];
   }, [records]);
 
   // Search and category filtering.
@@ -61,7 +122,7 @@ function MyRecords() {
     });
   }, [records, searchTerm, selectedCategory]);
 
-  // Statistics.
+  // Statistics based on actual backend records.
   const approvedCount = records.filter(
     (record) => record.status === "APPROVED",
   ).length;
@@ -70,25 +131,8 @@ function MyRecords() {
     (record) => record.status === "PENDING",
   ).length;
 
-  const rejectedCount = records.filter(
-    (record) => record.status === "REJECTED",
-  ).length;
-
-  // Format dates.
-  const formatDate = (date) => {
-    if (!date) return null;
-
-    return new Date(date).toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
-  // Delete directly without browser confirmation alerts.
+  // Delete a pending record through the backend.
   const handleDelete = async (id) => {
-    if (deletingId) return;
-
     setDeletingId(id);
     setError("");
     setSuccessMessage("");
@@ -98,7 +142,9 @@ function MyRecords() {
         method: "DELETE",
       });
 
-      setRecords((previous) => previous.filter((record) => record.id !== id));
+      setRecords((previousRecords) =>
+        previousRecords.filter((record) => record.id !== id),
+      );
 
       setSuccessMessage("Record deleted successfully.");
     } catch (err) {
@@ -106,19 +152,6 @@ function MyRecords() {
       setError(err.message || "Could not delete this record.");
     } finally {
       setDeletingId(null);
-    }
-  };
-
-  const getStatusLabel = (status) => {
-    switch (status) {
-      case "APPROVED":
-        return "Approved";
-      case "REJECTED":
-        return "Rejected";
-      case "PENDING":
-        return "Pending";
-      default:
-        return status || "Pending";
     }
   };
 
@@ -131,7 +164,7 @@ function MyRecords() {
           { label: "My Records", to: "/my-records" },
           { label: "My Skills", to: "/my-skills" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="records-container">
@@ -196,160 +229,206 @@ function MyRecords() {
             </span>
           </div>
 
-          {/* Messages */}
-          {error && <div className="add-error">{error}</div>}
-
-          {successMessage && (
-            <div className="add-success-message">{successMessage}</div>
+          {/* Loading, Error and Success Messages */}
+          {isLoading && (
+            <div className="records-empty">
+              <p>Loading your records...</p>
+            </div>
           )}
 
-          {/* Search and Filters */}
-          <div className="records-filters">
-            <div className="records-search">
-              <span>⌕</span>
+          {!isLoading && error && (
+            <div className="records-empty" role="alert">
+              <h3>Something went wrong</h3>
+              <p>{error}</p>
 
-              <input
-                type="text"
-                placeholder="Search by record name or organization..."
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-              />
+              <button
+                type="button"
+                className="edit-record-button"
+                onClick={loadRecords}
+              >
+                Try Again
+              </button>
             </div>
+          )}
 
-            <select
-              value={selectedCategory}
-              onChange={(event) => setSelectedCategory(event.target.value)}
-            >
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!isLoading && !error && successMessage && (
+            <p role="status">{successMessage}</p>
+          )}
 
-          {/* Records List */}
-          {isLoading ? (
-            <div className="records-empty">
-              <h3>Loading records...</h3>
-            </div>
-          ) : filteredRecords.length > 0 ? (
-            <div className="records-list">
-              {filteredRecords.map((record) => {
-                const status = record.status || "PENDING";
-                const startDate = formatDate(record.startDate);
-                const completionDate = formatDate(record.completionDate);
+          {!isLoading && !error && (
+            <>
+              {/* Search and Filters */}
+              <div className="records-filters">
+                <div className="records-search">
+                  <span>⌕</span>
 
-                return (
-                  <article className="record-card" key={record.id}>
-                    <div className="record-main">
-                      <div className="record-category-icon">▤</div>
+                  <input
+                    type="text"
+                    placeholder="Search by record name or organization..."
+                    value={searchTerm}
+                    onChange={(event) => setSearchTerm(event.target.value)}
+                  />
+                </div>
 
-                      <div className="record-details">
-                        <div className="record-title-row">
-                          <h3>{record.title}</h3>
+                <select
+                  value={selectedCategory}
+                  onChange={(event) => setSelectedCategory(event.target.value)}
+                >
+                  {categories.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                          <span
-                            className={`record-status status-${status.toLowerCase()}`}
-                          >
-                            {getStatusLabel(status)}
-                          </span>
-                        </div>
+              {/* Records List */}
+              {filteredRecords.length > 0 ? (
+                <div className="records-list">
+                  {filteredRecords.map((record) => {
+                    const status = record.status || "PENDING";
 
-                        <span className="record-category">
-                          {record.category?.name || "Uncategorized"}
-                        </span>
+                    const displayStatus =
+                      status.charAt(0) + status.slice(1).toLowerCase();
 
-                        {record.description && (
-                          <p className="record-description">
-                            {record.description}
-                          </p>
-                        )}
+                    const recordDate =
+                      record.completionDate ||
+                      record.startDate ||
+                      record.createdAt;
 
-                        <div className="record-meta">
-                          {record.organization && (
-                            <span>▣ {record.organization}</span>
-                          )}
+                    return (
+                      <article className="record-card" key={record.id}>
+                        <div className="record-main">
+                          <div className="record-category-icon">▤</div>
 
-                          {startDate && <span>Start: {startDate}</span>}
+                          <div className="record-details">
+                            <div className="record-title-row">
+                              <h3>{record.title}</h3>
 
-                          {completionDate && (
-                            <span>Completed: {completionDate}</span>
-                          )}
-                        </div>
-
-                        {/* Evidence Links */}
-                        {record.links?.length > 0 && (
-                          <div className="record-evidence">
-                            {record.links.map((link) => (
-                              <a
-                                key={link.id || link.url}
-                                href={link.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              <span
+                                className={`record-status status-${status.toLowerCase()}`}
                               >
-                                {link.title || "View Evidence"}
-                              </a>
-                            ))}
-                          </div>
-                        )}
+                                {displayStatus}
+                              </span>
+                            </div>
 
-                        {/* Related Skills */}
-                        {record.skills?.length > 0 && (
-                          <div className="record-evidence">
-                            <span>
-                              Skills:{" "}
-                              {record.skills
-                                .map((item) => item.skill?.name)
-                                .filter(Boolean)
-                                .join(", ")}
+                            <span className="record-category">
+                              {record.category?.name || "Uncategorized"}
                             </span>
+
+                            <p className="record-description">
+                              {record.description || "No description provided."}
+                            </p>
+
+                            <div className="record-meta">
+                              {record.organization && (
+                                <span>▣ {record.organization}</span>
+                              )}
+
+                              <span>◷ {formatDate(recordDate)}</span>
+                            </div>
+
+                            {/* Supporting Evidence Links */}
+                            {record.links?.length > 0 && (
+                              <div
+                                className="record-evidence"
+                                style={{
+                                  marginTop: "15px",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  alignItems: "flex-start",
+                                  gap: "8px",
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    fontSize: "13px",
+                                    color: "#667085",
+                                    fontWeight: "600",
+                                  }}
+                                >
+                                  Supporting Evidence
+                                </span>
+
+                                {record.links.map((link) => (
+                                  <a
+                                    key={link.id || link.url}
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    {link.title || link.url}
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Related Skills */}
+                            {record.skills?.length > 0 && (
+                              <div
+                                className="record-skills"
+                                style={{ marginTop: "12px" }}
+                              >
+                                <strong>Related Skills: </strong>
+
+                                {record.skills
+                                  .map((item) => item.skill?.name)
+                                  .filter(Boolean)
+                                  .join(", ")}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    </div>
+                        </div>
 
-                    <div className="record-actions">
-                      {status === "PENDING" && (
-                        <>
-                          <Link
-                            to={`/edit-record/${record.id}`}
-                            className="edit-record-button"
-                          >
-                            Edit
-                          </Link>
+                        {/* Record Actions */}
+                        <div className="record-actions">
+                          {status === "PENDING" && (
+                            <>
+                              <Link
+                                to={`/edit-record/${record.id}`}
+                                className="edit-record-button"
+                              >
+                                Edit
+                              </Link>
 
-                          <button
-                            type="button"
-                            className="delete-record-button"
-                            onClick={() => handleDelete(record.id)}
-                            disabled={deletingId === record.id}
-                          >
-                            {deletingId === record.id
-                              ? "Deleting..."
-                              : "Delete"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="records-empty">
-              <span>▤</span>
+                              <button
+                                type="button"
+                                className="delete-record-button"
+                                disabled={deletingId === record.id}
+                                onClick={() => handleDelete(record.id)}
+                              >
+                                {deletingId === record.id
+                                  ? "Deleting..."
+                                  : "Delete"}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                /* Empty State */
+                <div className="records-empty">
+                  <span>▤</span>
 
-              <h3>
-                {records.length === 0 ? "No records yet" : "No records found"}
-              </h3>
+                  <h3>No records found</h3>
 
-              <p>
-                {records.length === 0
-                  ? "Start by adding your first achievement."
-                  : "Try changing your search or category filter."}
-              </p>
-            </div>
+                  <p>
+                    {records.length === 0
+                      ? "You haven't added any records yet."
+                      : "Try changing your search or category filter."}
+                  </p>
+
+                  {records.length === 0 && (
+                    <Link to="/add-record" className="add-record-button">
+                      + Add Your First Record
+                    </Link>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </section>
       </main>

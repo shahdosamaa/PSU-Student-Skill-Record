@@ -1,53 +1,85 @@
-
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../../components/layout/Navbar";
+import { apiRequest } from "../../../services/api";
 import "./StudentDashboard.css";
 
 function StudentDashboard() {
-  // Read student records from localStorage
-  const records = useMemo(() => {
-    try {
-      const savedRecords = localStorage.getItem("studentRecords");
-      return savedRecords ? JSON.parse(savedRecords) : [];
-    } catch (error) {
-      console.error("Error loading records:", error);
-      return [];
+  const [records, setRecords] = useState([]);
+  const [skills, setSkills] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Load the current student's records and skills from the backend.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function fetchDashboardData() {
+      try {
+        const [recordsResponse, skillsResponse] = await Promise.all([
+          apiRequest("/api/v1/records"),
+          apiRequest("/api/v1/skills/my-skills"),
+        ]);
+
+        if (cancelled) return;
+
+        const studentRecords = recordsResponse.data || [];
+        const studentSkills = skillsResponse.data || [];
+
+        setRecords(studentRecords);
+
+        // The backend returns StudentSkill rows containing a nested skill.
+        setSkills(studentSkills.map((item) => item.skill).filter(Boolean));
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Could not load dashboard data.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
+
+    fetchDashboardData();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  // Read student skills from localStorage
-  const skills = useMemo(() => {
-    try {
-      const savedSkills = localStorage.getItem("studentSkills");
-      return savedSkills ? JSON.parse(savedSkills) : [];
-    } catch (error) {
-      console.error("Error loading skills:", error);
-      return [];
-    }
-  }, []);
-
-  // Calculate statistics
+  // Calculate statistics using the actual backend data.
   const approvedCount = records.filter(
-    (record) => record.status === "Approved"
+    (record) => record.status?.toUpperCase() === "APPROVED",
   ).length;
 
   const pendingCount = records.filter(
-    (record) => record.status === "Pending"
+    (record) => record.status?.toUpperCase() === "PENDING",
   ).length;
 
-  const technicalSkills = skills.filter(
-    (skill) => skill.type === "Technical Skills"
-  );
+  const technicalSkills = skills.filter((skill) => skill.type === "TECHNICAL");
 
-  const softSkills = skills.filter(
-    (skill) => skill.type === "Soft Skills"
-  );
+  const softSkills = skills.filter((skill) => skill.type === "SOFT");
 
-  // Get the latest four records
+  // Get the latest four records.
   const recentRecords = [...records]
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .sort(
+      (a, b) =>
+        new Date(b.createdAt || b.date || 0) -
+        new Date(a.createdAt || a.date || 0),
+    )
     .slice(0, 4);
+
+  if (loading) {
+    return (
+      <div className="student-dashboard-page">
+        <Navbar actions={[{ label: "Log Out", variant: "logout" }]} />
+        <main className="dashboard-container">
+          <p>Loading your dashboard...</p>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="student-dashboard-page">
@@ -59,25 +91,20 @@ function StudentDashboard() {
           { label: "My Records", to: "/my-records" },
           { label: "My Skills", to: "/my-skills" },
         ]}
-        actions={[
-          { label: "Log Out", to: "/login", variant: "text" },
-        ]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="dashboard-container">
-
         {/* Welcome Section */}
         <section className="dashboard-welcome">
           <div>
-            <span className="dashboard-eyebrow">
-              STUDENT PORTAL
-            </span>
+            <span className="dashboard-eyebrow">STUDENT PORTAL</span>
 
             <h1>Welcome Back, Student!</h1>
 
             <p>
-              Keep track of your academic achievements,
-              manage your skills, and follow your progress.
+              Keep track of your academic achievements, manage your skills, and
+              follow your progress.
             </p>
           </div>
 
@@ -86,13 +113,12 @@ function StudentDashboard() {
           </Link>
         </section>
 
+        {error && <p role="alert">{error}</p>}
+
         {/* Statistics */}
         <section className="dashboard-stats">
-
           <div className="dashboard-stat-card">
-            <span className="dashboard-stat-icon total-records-icon">
-              ▤
-            </span>
+            <span className="dashboard-stat-icon total-records-icon">▤</span>
 
             <div>
               <p>Total Records</p>
@@ -101,9 +127,7 @@ function StudentDashboard() {
           </div>
 
           <div className="dashboard-stat-card">
-            <span className="dashboard-stat-icon approved-records-icon">
-              ✓
-            </span>
+            <span className="dashboard-stat-icon approved-records-icon">✓</span>
 
             <div>
               <p>Approved Records</p>
@@ -112,9 +136,7 @@ function StudentDashboard() {
           </div>
 
           <div className="dashboard-stat-card">
-            <span className="dashboard-stat-icon pending-records-icon">
-              ◷
-            </span>
+            <span className="dashboard-stat-icon pending-records-icon">◷</span>
 
             <div>
               <p>Pending Records</p>
@@ -123,21 +145,17 @@ function StudentDashboard() {
           </div>
 
           <div className="dashboard-stat-card">
-            <span className="dashboard-stat-icon total-skills-icon">
-              ✦
-            </span>
+            <span className="dashboard-stat-icon total-skills-icon">✦</span>
 
             <div>
               <p>Total Skills</p>
               <strong>{skills.length}</strong>
             </div>
           </div>
-
         </section>
 
         {/* Main Dashboard Content */}
         <div className="dashboard-content">
-
           {/* Recent Records */}
           <section className="dashboard-panel recent-records-panel">
             <div className="dashboard-panel-heading">
@@ -151,28 +169,31 @@ function StudentDashboard() {
 
             {recentRecords.length > 0 ? (
               <div className="recent-records-list">
-                {recentRecords.map((record) => (
-                  <article className="recent-record-item" key={record.id}>
-                    <div className="recent-record-icon">▤</div>
+                {recentRecords.map((record) => {
+                  const status = (record.status || "PENDING").toLowerCase();
 
-                    <div className="recent-record-info">
-                      <h3>{record.title}</h3>
-                      <p>
-                        {record.category || "Uncategorized"}
-                        {" · "}
-                        {record.organization || "Not specified"}
-                      </p>
-                    </div>
+                  const category =
+                    record.category?.name || record.category || "Uncategorized";
 
-                    <span
-                      className={`dashboard-status status-${(
-                        record.status || "Pending"
-                      ).toLowerCase()}`}
-                    >
-                      {record.status || "Pending"}
-                    </span>
-                  </article>
-                ))}
+                  return (
+                    <article className="recent-record-item" key={record.id}>
+                      <div className="recent-record-icon">▤</div>
+
+                      <div className="recent-record-info">
+                        <h3>{record.title}</h3>
+                        <p>
+                          {category}
+                          {" · "}
+                          {record.organization || "Not specified"}
+                        </p>
+                      </div>
+
+                      <span className={`dashboard-status status-${status}`}>
+                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                      </span>
+                    </article>
+                  );
+                })}
               </div>
             ) : (
               <div className="dashboard-empty-state">
@@ -219,13 +240,10 @@ function StudentDashboard() {
                   </span>
                 ))
               ) : (
-                <p className="dashboard-no-skills">
-                  No skills added yet.
-                </p>
+                <p className="dashboard-no-skills">No skills added yet.</p>
               )}
             </div>
           </section>
-
         </div>
 
         {/* Quick Actions */}
@@ -275,7 +293,6 @@ function StudentDashboard() {
             </Link>
           </div>
         </section>
-
       </main>
     </div>
   );

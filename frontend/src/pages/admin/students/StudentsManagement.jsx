@@ -1,73 +1,121 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../../../components/layout/Navbar";
-import studentsData from "./studentsData";
+import { apiRequest } from "../../../services/api";
 import "./StudentsManagement.css";
 
 function StudentsManagement() {
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFaculty, setSelectedFaculty] = useState("All");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
   const [selectedYear, setSelectedYear] = useState("All");
   const [selectedStudent, setSelectedStudent] = useState(null);
 
+  // Fetch students from backend
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await apiRequest("/api/v1/users");
+
+        const users = response.data || [];
+
+        // Display students only, not admin accounts
+        const studentsOnly = users
+          .filter((user) => user.role === "STUDENT")
+          .map((user) => {
+            const profile = user.studentProfile;
+            const counts = profile?._count || {};
+
+            return {
+              id: user.id,
+              fullName: user.fullName || "N/A",
+              email: user.email || "N/A",
+              studentId: profile?.studentId || "N/A",
+              faculty: profile?.facultyInfo?.name || "Not specified",
+              department: profile?.departmentInfo?.name || "Not specified",
+              academicYear: profile?.academicYear || "Not specified",
+              recordsCount: counts.records ?? 0,
+              skillsCount: counts.studentSkills ?? 0,
+            };
+          });
+
+        setStudents(studentsOnly);
+      } catch (err) {
+        setError(err.message || "Failed to load students.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStudents();
+  }, []);
+
   const faculties = [
     "All",
-    ...new Set(studentsData.map((student) => student.faculty)),
+    ...new Set(students.map((student) => student.faculty)),
   ];
 
   const departments = [
     "All",
-    ...new Set(studentsData.map((student) => student.department)),
+    ...new Set(students.map((student) => student.department)),
   ];
 
   const years = [
     "All",
-    ...new Set(studentsData.map((student) => student.academicYear)),
+    ...new Set(students.map((student) => student.academicYear)),
   ];
 
   const filteredStudents = useMemo(() => {
-    return studentsData.filter((student) => {
+    return students.filter((student) => {
       const matchesSearch =
         student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         student.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
         student.studentId.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesFaculty =
-        selectedFaculty === "All" ||
-        student.faculty === selectedFaculty;
+        selectedFaculty === "All" || student.faculty === selectedFaculty;
 
       const matchesDepartment =
         selectedDepartment === "All" ||
         student.department === selectedDepartment;
 
       const matchesYear =
-        selectedYear === "All" ||
-        student.academicYear === selectedYear;
+        selectedYear === "All" || student.academicYear === selectedYear;
 
       return (
-        matchesSearch &&
-        matchesFaculty &&
-        matchesDepartment &&
-        matchesYear
+        matchesSearch && matchesFaculty && matchesDepartment && matchesYear
       );
     });
-  }, [searchTerm, selectedFaculty, selectedDepartment, selectedYear]);
+  }, [students, searchTerm, selectedFaculty, selectedDepartment, selectedYear]);
 
   const stats = [
     {
       label: "Total Students",
-      value: studentsData.length,
+      value: students.length,
       icon: "👨‍🎓",
     },
     {
       label: "Faculties",
-      value: new Set(studentsData.map((student) => student.faculty)).size,
+      value: new Set(
+        students
+          .map((student) => student.faculty)
+          .filter((faculty) => faculty !== "Not specified"),
+      ).size,
       icon: "🏛️",
     },
     {
       label: "Departments",
-      value: new Set(studentsData.map((student) => student.department)).size,
+      value: new Set(
+        students
+          .map((student) => student.department)
+          .filter((department) => department !== "Not specified"),
+      ).size,
       icon: "📚",
     },
   ];
@@ -81,7 +129,7 @@ function StudentsManagement() {
           { label: "Pending Records", to: "/admin/pending-records" },
           { label: "Categories & Skills", to: "/admin/categories" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "login" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="students-management-container">
@@ -89,17 +137,16 @@ function StudentsManagement() {
           <div>
             <p className="students-eyebrow">ADMINISTRATION</p>
             <h1>Students Management</h1>
-            <p>
-              View and manage student information across the university.
-            </p>
+            <p>View and manage student information across the university.</p>
           </div>
         </section>
 
-        <div className="students-demo-notice">
-          <span>ⓘ</span>
-          This page currently displays sample data for demonstration.
-          Real student data will be available after backend integration.
-        </div>
+        {error && (
+          <div className="students-demo-notice">
+            <span>ⓘ</span>
+            {error}
+          </div>
+        )}
 
         <section className="students-stats">
           {stats.map((stat) => (
@@ -107,7 +154,7 @@ function StudentsManagement() {
               <div className="students-stat-icon">{stat.icon}</div>
               <div>
                 <p>{stat.label}</p>
-                <h2>{stat.value}</h2>
+                <h2>{loading ? "..." : stat.value}</h2>
               </div>
             </div>
           ))}
@@ -117,12 +164,10 @@ function StudentsManagement() {
           <div className="students-section-heading">
             <div>
               <h2>All Students</h2>
-              <p>
-                Browse student profiles and academic information.
-              </p>
+              <p>Browse student profiles and academic information.</p>
             </div>
             <span className="students-count">
-              {filteredStudents.length} Students
+              {loading ? "Loading..." : `${filteredStudents.length} Students`}
             </span>
           </div>
 
@@ -183,7 +228,13 @@ function StudentsManagement() {
               </thead>
 
               <tbody>
-                {filteredStudents.length > 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan="7" className="students-empty-state">
+                      Loading students...
+                    </td>
+                  </tr>
+                ) : filteredStudents.length > 0 ? (
                   filteredStudents.map((student) => (
                     <tr key={student.id}>
                       <td>

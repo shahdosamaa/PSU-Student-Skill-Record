@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
 import { academicYears } from "../../data/universityData";
@@ -63,11 +63,6 @@ function EditProfile() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [showRemovePhotoModal, setShowRemovePhotoModal] = useState(false);
-
-  const selectedFaculty = useMemo(
-    () => faculties.find((faculty) => faculty.id === formData.facultyId),
-    [faculties, formData.facultyId],
-  );
 
   useEffect(() => {
     return () => {
@@ -351,7 +346,7 @@ function EditProfile() {
           { label: "My Records", to: "/my-records" },
           { label: "My Skills", to: "/my-skills" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="edit-profile-container">

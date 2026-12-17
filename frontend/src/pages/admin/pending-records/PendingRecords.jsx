@@ -1,70 +1,181 @@
-
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../../../components/layout/Navbar";
+import { apiRequest } from "../../../services/api.js";
 import "./PendingRecords.css";
 
 function PendingRecords() {
-  const [records, setRecords] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("studentRecords")) || [];
-    } catch {
-      return [];
-    }
-  });
+  const [records, setRecords] = useState([]);
+  const [dashboardStats, setDashboardStats] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedRecord, setSelectedRecord] = useState(null);
 
-  const pendingRecords = records.filter(
-    (record) => record.status === "Pending"
-  );
+  const [reviewComment, setReviewComment] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadingReview, setLoadingReview] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const categories = [
-    "All",
-    ...new Set(pendingRecords.map((record) => record.category).filter(Boolean)),
-  ];
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
+  // Load pending records and dashboard statistics
+  const loadData = async () => {
+    const [pendingResponse, statsResponse] = await Promise.all([
+      apiRequest("/api/v1/reviews/pending"),
+      apiRequest("/api/v1/dashboard/stats"),
+    ]);
+
+    setRecords(Array.isArray(pendingResponse.data) ? pendingResponse.data : []);
+
+    setDashboardStats(statsResponse.data);
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchData = async () => {
+      try {
+        const [pendingResponse, statsResponse] = await Promise.all([
+          apiRequest("/api/v1/reviews/pending"),
+          apiRequest("/api/v1/dashboard/stats"),
+        ]);
+
+        if (!isMounted) return;
+
+        setRecords(
+          Array.isArray(pendingResponse.data) ? pendingResponse.data : [],
+        );
+
+        setDashboardStats(statsResponse.data);
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message || "Failed to load records.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Get available categories
+  const categories = useMemo(() => {
+    return [
+      "All",
+      ...new Set(
+        records.map((record) => record.category?.name).filter(Boolean),
+      ),
+    ];
+  }, [records]);
+
+  // Filter records by search term and category
   const filteredRecords = useMemo(() => {
-    return pendingRecords.filter((record) => {
+    return records.filter((record) => {
       const matchesSearch =
         record.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        record.organization?.toLowerCase().includes(searchTerm.toLowerCase());
+        record.organization?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        record.student?.user?.fullName
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase());
 
       const matchesCategory =
         selectedCategory === "All" ||
-        record.category === selectedCategory;
+        record.category?.name === selectedCategory;
 
       return matchesSearch && matchesCategory;
     });
   }, [records, searchTerm, selectedCategory]);
 
-  const updateRecordStatus = (recordId, newStatus) => {
-    const updatedRecords = records.map((record) =>
-      record.id === recordId
-        ? { ...record, status: newStatus }
-        : record
-    );
+  // Format submission date
+  const formatDate = (date) => {
+    if (!date) return "—";
 
-    localStorage.setItem("studentRecords", JSON.stringify(updatedRecords));
-    setRecords(updatedRecords);
-    setSelectedRecord(null);
+    return new Date(date).toLocaleDateString("en-GB");
+  };
+
+  // Open record details
+  const openRecordReview = async (recordId) => {
+    setError("");
+    setSuccessMessage("");
+    setReviewComment("");
+    setLoadingReview(true);
+
+    try {
+      const response = await apiRequest(`/api/v1/reviews/${recordId}`);
+
+      setSelectedRecord(response.data);
+    } catch (err) {
+      setError(err.message || "Failed to load record details.");
+    } finally {
+      setLoadingReview(false);
+    }
+  };
+
+  // Approve or reject a record
+  const updateRecordStatus = async (newStatus) => {
+    if (!selectedRecord || submitting) return;
+
+    if (newStatus === "reject" && !reviewComment.trim()) {
+      setError("Please enter a reason for rejecting this record.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    setSuccessMessage("");
+
+    try {
+      const endpoint =
+        newStatus === "approve"
+          ? `/api/v1/reviews/${selectedRecord.id}/approve`
+          : `/api/v1/reviews/${selectedRecord.id}/reject`;
+
+      await apiRequest(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify({
+          comment: reviewComment.trim() || undefined,
+        }),
+      });
+
+      setSelectedRecord(null);
+      setReviewComment("");
+
+      await loadData();
+
+      setSuccessMessage(
+        newStatus === "approve"
+          ? "Record approved successfully."
+          : "Record rejected successfully.",
+      );
+    } catch (err) {
+      setError(err.message || "Failed to update record status.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const stats = [
     {
       label: "Pending Reviews",
-      value: pendingRecords.length,
+      value: dashboardStats?.records?.pending ?? 0,
       icon: "🕒",
     },
     {
       label: "Approved Records",
-      value: records.filter((record) => record.status === "Approved").length,
+      value: dashboardStats?.records?.approved ?? 0,
       icon: "✓",
     },
     {
       label: "Rejected Records",
-      value: records.filter((record) => record.status === "Rejected").length,
+      value: dashboardStats?.records?.rejected ?? 0,
       icon: "✕",
     },
   ];
@@ -78,7 +189,7 @@ function PendingRecords() {
           { label: "Pending Records", to: "/admin/pending-records" },
           { label: "Categories & Skills", to: "/admin/categories" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "login" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="pending-container">
@@ -86,17 +197,26 @@ function PendingRecords() {
           <div>
             <p className="pending-eyebrow">RECORDS MANAGEMENT</p>
             <h1>Pending Records</h1>
-            <p>
-              Review student submissions and manage their approval status.
-            </p>
+            <p>Review student submissions and manage their approval status.</p>
           </div>
         </section>
 
         <div className="pending-demo-notice">
           <span>ⓘ</span>
-          Records are currently loaded from this browser's local storage.
-          Backend integration is required for university-wide review.
+          Records are loaded from the university database.
         </div>
+
+        {error && (
+          <p role="alert" className="pending-error-message">
+            {error}
+          </p>
+        )}
+
+        {successMessage && (
+          <p role="status" className="pending-success-message">
+            {successMessage}
+          </p>
+        )}
 
         <section className="pending-stats">
           {stats.map((stat) => (
@@ -104,7 +224,7 @@ function PendingRecords() {
               <div className="pending-stat-icon">{stat.icon}</div>
               <div>
                 <p>{stat.label}</p>
-                <h2>{stat.value}</h2>
+                <h2>{loading ? "..." : stat.value}</h2>
               </div>
             </div>
           ))}
@@ -117,7 +237,7 @@ function PendingRecords() {
               <p>Review records that are waiting for approval.</p>
             </div>
             <span className="pending-count">
-              {filteredRecords.length} Pending
+              {loading ? "..." : `${filteredRecords.length} Pending`}
             </span>
           </div>
 
@@ -155,7 +275,13 @@ function PendingRecords() {
               </thead>
 
               <tbody>
-                {filteredRecords.length > 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan="6" className="pending-empty-state">
+                      Loading records...
+                    </td>
+                  </tr>
+                ) : filteredRecords.length > 0 ? (
                   filteredRecords.map((record) => (
                     <tr key={record.id}>
                       <td>
@@ -163,18 +289,20 @@ function PendingRecords() {
                           {record.title}
                         </strong>
                       </td>
-                      <td>{record.category || "—"}</td>
+
+                      <td>{record.category?.name || "—"}</td>
                       <td>{record.organization || "—"}</td>
-                      <td>{record.date || "—"}</td>
+                      <td>{formatDate(record.createdAt)}</td>
+
                       <td>
-                        <span className="pending-status-badge">
-                          Pending
-                        </span>
+                        <span className="pending-status-badge">Pending</span>
                       </td>
+
                       <td>
                         <button
                           className="pending-view-button"
-                          onClick={() => setSelectedRecord(record)}
+                          onClick={() => openRecordReview(record.id)}
+                          disabled={loadingReview}
                         >
                           Review
                         </button>
@@ -194,10 +322,16 @@ function PendingRecords() {
         </section>
       </main>
 
-      {selectedRecord && (
+      {/* Record Details Modal */}
+      {(selectedRecord || loadingReview) && (
         <div
           className="pending-modal-overlay"
-          onClick={() => setSelectedRecord(null)}
+          onClick={() => {
+            if (!submitting) {
+              setSelectedRecord(null);
+              setReviewComment("");
+            }
+          }}
         >
           <div
             className="pending-details-modal"
@@ -205,72 +339,142 @@ function PendingRecords() {
           >
             <button
               className="pending-modal-close"
-              onClick={() => setSelectedRecord(null)}
+              onClick={() => {
+                setSelectedRecord(null);
+                setReviewComment("");
+              }}
+              disabled={submitting}
               aria-label="Close"
             >
               ×
             </button>
 
-            <p className="pending-eyebrow">RECORD REVIEW</p>
-            <h2>{selectedRecord.title}</h2>
+            {loadingReview || !selectedRecord ? (
+              <p>Loading record details...</p>
+            ) : (
+              <>
+                <p className="pending-eyebrow">RECORD REVIEW</p>
+                <h2>{selectedRecord.title}</h2>
 
-            <div className="pending-details-list">
-              <div>
-                <span>Category</span>
-                <strong>{selectedRecord.category || "—"}</strong>
-              </div>
-              <div>
-                <span>Organization</span>
-                <strong>{selectedRecord.organization || "—"}</strong>
-              </div>
-              <div>
-                <span>Date</span>
-                <strong>{selectedRecord.date || "—"}</strong>
-              </div>
-              <div>
-                <span>Description</span>
-                <strong>
-                  {selectedRecord.description || "No description provided."}
-                </strong>
-              </div>
-              <div>
-                <span>Evidence</span>
-                {selectedRecord.evidencePreview ? (
-                  <a
-                    href={selectedRecord.evidencePreview}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="pending-evidence-link"
+                <div className="pending-details-list">
+                  <div>
+                    <span>Student</span>
+                    <strong>
+                      {selectedRecord.student?.user?.fullName || "—"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Student Email</span>
+                    <strong>
+                      {selectedRecord.student?.user?.email || "—"}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Category</span>
+                    <strong>{selectedRecord.category?.name || "—"}</strong>
+                  </div>
+
+                  <div>
+                    <span>Organization</span>
+                    <strong>{selectedRecord.organization || "—"}</strong>
+                  </div>
+
+                  <div>
+                    <span>Student Role</span>
+                    <strong>{selectedRecord.studentRole || "—"}</strong>
+                  </div>
+
+                  <div>
+                    <span>Submission Date</span>
+                    <strong>{formatDate(selectedRecord.createdAt)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Start Date</span>
+                    <strong>{formatDate(selectedRecord.startDate)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Completion Date</span>
+                    <strong>{formatDate(selectedRecord.completionDate)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Description</span>
+                    <strong>
+                      {selectedRecord.description || "No description provided."}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>Evidence Links</span>
+                    {selectedRecord.links?.length > 0 ? (
+                      <div>
+                        {selectedRecord.links.map((link) => (
+                          <p key={link.id}>
+                            <a
+                              href={link.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="pending-evidence-link"
+                            >
+                              {link.title || "View Evidence"}
+                            </a>
+                          </p>
+                        ))}
+                      </div>
+                    ) : (
+                      <strong>No evidence links provided.</strong>
+                    )}
+                  </div>
+
+                  <div>
+                    <span>Skills</span>
+                    <strong>
+                      {selectedRecord.skills?.length
+                        ? selectedRecord.skills
+                            .map((item) => item.skill?.name)
+                            .filter(Boolean)
+                            .join(", ")
+                        : "—"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="pending-review-actions">
+                  <label htmlFor="review-comment">
+                    Review Comment
+                    <textarea
+                      id="review-comment"
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Enter a rejection reason (required for rejection)..."
+                      maxLength={1000}
+                      rows={3}
+                      disabled={submitting}
+                    />
+                  </label>
+
+                  <button
+                    className="pending-reject-button"
+                    onClick={() => updateRecordStatus("reject")}
+                    disabled={submitting}
                   >
-                    View Attached Evidence
-                  </a>
-                ) : (
-                  <strong>
-                    {selectedRecord.evidenceName || "No evidence attached."}
-                  </strong>
-                )}
-              </div>
-            </div>
+                    {submitting ? "Processing..." : "Reject Record"}
+                  </button>
 
-            <div className="pending-review-actions">
-              <button
-                className="pending-reject-button"
-                onClick={() =>
-                  updateRecordStatus(selectedRecord.id, "Rejected")
-                }
-              >
-                Reject Record
-              </button>
-
-              <button
-                className="pending-approve-button"
-                onClick={() =>
-                  updateRecordStatus(selectedRecord.id, "Approved")
-                }
-              >
-                Approve Record
-              </button>
-            </div>
+                  <button
+                    className="pending-approve-button"
+                    onClick={() => updateRecordStatus("approve")}
+                    disabled={submitting}
+                  >
+                    {submitting ? "Processing..." : "Approve Record"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

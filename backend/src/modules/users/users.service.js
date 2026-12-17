@@ -334,7 +334,15 @@ export const getAllUsers = async () => {
       isActive: true,
       createdAt: true,
       studentProfile: {
-        select: studentProfileSelect,
+        select: {
+          ...studentProfileSelect,
+          _count: {
+            select: {
+              records: true,
+              studentSkills: true,
+            },
+          },
+        },
       },
     },
     orderBy: {

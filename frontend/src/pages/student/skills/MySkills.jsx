@@ -143,7 +143,7 @@ function MySkills() {
           { label: "My Records", to: "/my-records" },
           { label: "My Skills", to: "/my-skills" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="skills-container">

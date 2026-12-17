@@ -1,61 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import Navbar from "../../../components/layout/Navbar";
+import { apiRequest } from "../../../services/api";
 import "./AddRecord.css";
 
-const categories = [
-  "Courses & Certifications",
-  "Training & Internships",
-  "Projects",
-  "Workshops & Events",
-  "Competitions & Awards",
-];
+const toDateInput = (date) => {
+  if (!date) return "";
 
-const convertImageToBase64 = (file) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
+  const parsedDate = new Date(date);
 
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error("Could not read image."));
+  if (Number.isNaN(parsedDate.getTime())) return "";
 
-    reader.readAsDataURL(file);
-  });
-};
-
-const getRecordById = (id) => {
-  try {
-    const records = JSON.parse(localStorage.getItem("studentRecords") || "[]");
-
-    return records.find((record) => String(record.id) === String(id)) || null;
-  } catch (error) {
-    console.error("Error loading record:", error);
-    return null;
-  }
+  return parsedDate.toISOString().slice(0, 10);
 };
 
 function EditRecord() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [record] = useState(() => getRecordById(id));
+  const [record, setRecord] = useState(null);
 
-  const [formData, setFormData] = useState(() => ({
-    title: record?.title || "",
-    category: record?.category || "",
-    organization: record?.organization || "",
-    date: record?.date || "",
-    description: record?.description || "",
-  }));
+  const [formData, setFormData] = useState({
+    title: "",
+    organization: "",
+    studentRole: "",
+    startDate: "",
+    completionDate: "",
+    description: "",
+  });
 
-  const [evidence, setEvidence] = useState(null);
-  const [evidencePreview, setEvidencePreview] = useState(
-    record?.evidencePreview || "",
-  );
-  const [evidenceName, setEvidenceName] = useState(record?.evidenceName || "");
+  const [links, setLinks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const today = new Date();
 
@@ -64,6 +43,67 @@ function EditRecord() {
     String(today.getMonth() + 1).padStart(2, "0"),
     String(today.getDate()).padStart(2, "0"),
   ].join("-");
+
+  // Load the selected record from the backend.
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadRecord = async () => {
+      try {
+        const response = await apiRequest(`/api/v1/records/${id}`);
+
+        const fetchedRecord = response?.data;
+
+        if (!fetchedRecord) {
+          throw new Error("Record not found.");
+        }
+
+        if (!isMounted) return;
+
+        setRecord(fetchedRecord);
+
+        setFormData({
+          title: fetchedRecord.title || "",
+          organization: fetchedRecord.organization || "",
+          studentRole: fetchedRecord.studentRole || "",
+          startDate: toDateInput(fetchedRecord.startDate),
+          completionDate: toDateInput(fetchedRecord.completionDate),
+          description: fetchedRecord.description || "",
+        });
+
+        setLinks(
+          (fetchedRecord.links || []).map((link) => ({
+            title: link.title || "",
+            url: link.url || "",
+          })),
+        );
+
+        if (fetchedRecord.status !== "PENDING") {
+          setErrors({
+            load: "Only pending records can be edited.",
+          });
+        }
+      } catch (error) {
+        console.error("Error loading record:", error);
+
+        if (isMounted) {
+          setErrors({
+            load: error.message || "Could not load this record.",
+          });
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadRecord();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -76,65 +116,30 @@ function EditRecord() {
     setErrors((previous) => ({
       ...previous,
       [name]: "",
+      submit: "",
     }));
   };
 
-  const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
+  // Evidence links management.
+  const handleLinkChange = (index, field, value) => {
+    setLinks((previous) =>
+      previous.map((link, i) =>
+        i === index ? { ...link, [field]: value } : link,
+      ),
+    );
 
     setErrors((previous) => ({
       ...previous,
-      evidence: "",
+      links: "",
     }));
-
-    if (!file) return;
-
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(file.type)) {
-      setErrors((previous) => ({
-        ...previous,
-        evidence: "Only JPG, PNG, and WebP images are allowed.",
-      }));
-
-      event.target.value = "";
-      return;
-    }
-
-    if (file.size > 500 * 1024) {
-      setErrors((previous) => ({
-        ...previous,
-        evidence: "Image size must not exceed 500 KB.",
-      }));
-
-      event.target.value = "";
-      return;
-    }
-
-    setEvidence(file);
-    setEvidenceName(file.name);
-
-    if (evidencePreview.startsWith("blob:")) {
-      URL.revokeObjectURL(evidencePreview);
-    }
-
-    setEvidencePreview(URL.createObjectURL(file));
   };
 
-  const removeImage = () => {
-    if (evidencePreview.startsWith("blob:")) {
-      URL.revokeObjectURL(evidencePreview);
-    }
+  const addLink = () => {
+    setLinks((previous) => [...previous, { title: "", url: "" }]);
+  };
 
-    setEvidence(null);
-    setEvidencePreview("");
-    setEvidenceName("");
-
-    const input = document.getElementById("evidence");
-
-    if (input) {
-      input.value = "";
-    }
+  const removeLink = (index) => {
+    setLinks((previous) => previous.filter((_, i) => i !== index));
   };
 
   const validateForm = () => {
@@ -142,26 +147,65 @@ function EditRecord() {
 
     if (!formData.title.trim()) {
       newErrors.title = "Record title is required.";
+    } else if (formData.title.trim().length < 2) {
+      newErrors.title = "Title must contain at least 2 characters.";
+    } else if (formData.title.trim().length > 150) {
+      newErrors.title = "Title cannot exceed 150 characters.";
     }
 
-    if (!formData.category) {
-      newErrors.category = "Please select a category.";
+    if (formData.organization.trim().length > 150) {
+      newErrors.organization = "Organization cannot exceed 150 characters.";
     }
 
-    if (!formData.organization.trim()) {
-      newErrors.organization = "Organization is required.";
+    if (formData.studentRole.trim().length > 100) {
+      newErrors.studentRole = "Student role cannot exceed 100 characters.";
     }
 
-    if (!formData.date) {
-      newErrors.date = "Achievement date is required.";
-    } else if (formData.date > localToday) {
-      newErrors.date = "Achievement date cannot be in the future.";
+    if (formData.startDate && formData.startDate > localToday) {
+      newErrors.startDate = "Start date cannot be in the future.";
     }
 
-    if (!formData.description.trim()) {
-      newErrors.description = "Description is required.";
-    } else if (formData.description.trim().length > 500) {
-      newErrors.description = "Description must not exceed 500 characters.";
+    if (formData.completionDate && formData.completionDate > localToday) {
+      newErrors.completionDate = "Completion date cannot be in the future.";
+    }
+
+    if (
+      formData.startDate &&
+      formData.completionDate &&
+      formData.completionDate < formData.startDate
+    ) {
+      newErrors.completionDate = "Completion date cannot be before start date.";
+    }
+
+    if (formData.description.trim().length > 500) {
+      newErrors.description = "Description cannot exceed 500 characters.";
+    }
+
+    const filledLinks = links.filter(
+      (link) => link.url.trim() || link.title.trim(),
+    );
+
+    for (const link of filledLinks) {
+      if (!link.url.trim()) {
+        newErrors.links = "Please enter a URL for every evidence link.";
+        break;
+      }
+
+      try {
+        const parsedUrl = new URL(link.url.trim());
+
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+          throw new Error("Invalid URL");
+        }
+      } catch {
+        newErrors.links = "Please enter a valid URL for every evidence link.";
+        break;
+      }
+
+      if (link.title.trim().length > 150) {
+        newErrors.links = "Link title cannot exceed 150 characters.";
+        break;
+      }
     }
 
     setErrors(newErrors);
@@ -169,6 +213,7 @@ function EditRecord() {
     return Object.keys(newErrors).length === 0;
   };
 
+  // Update the record through the backend.
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -176,34 +221,30 @@ function EditRecord() {
 
     setIsSubmitting(true);
     setErrors({});
+    setSuccessMessage("");
 
     try {
-      const records = JSON.parse(
-        localStorage.getItem("studentRecords") || "[]",
-      );
+      const recordData = {
+        title: formData.title.trim(),
+        organization: formData.organization.trim(),
+        studentRole: formData.studentRole.trim(),
+        description: formData.description.trim(),
 
-      const imageBase64 = evidence
-        ? await convertImageToBase64(evidence)
-        : evidencePreview;
+        startDate: formData.startDate || null,
+        completionDate: formData.completionDate || null,
 
-      const updatedRecords = records.map((item) => {
-        if (String(item.id) !== String(id)) {
-          return item;
-        }
+        links: links
+          .filter((link) => link.url.trim())
+          .map((link) => ({
+            ...(link.title.trim() ? { title: link.title.trim() } : {}),
+            url: link.url.trim(),
+          })),
+      };
 
-        return {
-          ...item,
-          title: formData.title.trim(),
-          category: formData.category,
-          organization: formData.organization.trim(),
-          date: formData.date,
-          description: formData.description.trim(),
-          evidenceName,
-          evidencePreview: imageBase64,
-        };
+      await apiRequest(`/api/v1/records/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(recordData),
       });
-
-      localStorage.setItem("studentRecords", JSON.stringify(updatedRecords));
 
       setSuccessMessage("Record updated successfully!");
 
@@ -216,16 +257,34 @@ function EditRecord() {
       setErrors((previous) => ({
         ...previous,
         submit:
-          error.name === "QuotaExceededError"
-            ? "Storage limit reached. Please use a smaller image."
-            : "Something went wrong while updating your record.",
+          error.message || "Something went wrong while updating your record.",
       }));
 
       setIsSubmitting(false);
     }
   };
 
-  if (!record) {
+  // Loading state.
+  if (isLoading) {
+    return (
+      <div className="add-record-page">
+        <Navbar
+          links={[
+            { label: "Home", to: "/" },
+            { label: "My Profile", to: "/profile" },
+            { label: "My Records", to: "/my-records" },
+          ]}
+        />
+
+        <main className="add-record-container">
+          <p>Loading record...</p>
+        </main>
+      </div>
+    );
+  }
+
+  // Record not found or cannot be edited.
+  if (!record || errors.load) {
     return (
       <div className="add-record-page">
         <Navbar
@@ -238,8 +297,12 @@ function EditRecord() {
 
         <main className="add-record-container">
           <div className="add-record-heading">
-            <h1>Record Not Found</h1>
-            <p>The record you are trying to edit does not exist.</p>
+            <h1>{record ? "Record Cannot Be Edited" : "Record Not Found"}</h1>
+
+            <p>
+              {errors.load ||
+                "The record you are trying to edit does not exist."}
+            </p>
 
             <Link to="/my-records" className="add-back-link">
               ← Back to My Records
@@ -259,7 +322,7 @@ function EditRecord() {
           { label: "My Records", to: "/my-records" },
           { label: "My Skills", to: "/my-skills" },
         ]}
-        actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="add-record-container">
@@ -276,6 +339,7 @@ function EditRecord() {
         </div>
 
         <form className="add-record-form" onSubmit={handleSubmit}>
+          {/* Record Information */}
           <section className="add-form-section">
             <div className="add-section-heading">
               <span>01</span>
@@ -295,7 +359,7 @@ function EditRecord() {
                   name="title"
                   value={formData.title}
                   onChange={handleChange}
-                  maxLength={100}
+                  maxLength={150}
                 />
 
                 {errors.title && (
@@ -304,31 +368,22 @@ function EditRecord() {
               </div>
 
               <div className="add-field">
-                <label htmlFor="category">Category *</label>
+                <label htmlFor="category">Category</label>
 
-                <select
+                <input
                   id="category"
-                  name="category"
-                  value={formData.category}
-                  onChange={handleChange}
-                >
-                  <option value="">Select a category</option>
+                  value={record.category?.name || "Uncategorized"}
+                  disabled
+                />
 
-                  {categories.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-
-                {errors.category && (
-                  <span className="add-error">{errors.category}</span>
-                )}
+                <span className="add-description-footer">
+                  Category cannot be changed while editing.
+                </span>
               </div>
 
               <div className="add-field">
                 <label htmlFor="organization">
-                  Organization / Issuing Entity *
+                  Organization / Issuing Entity
                 </label>
 
                 <input
@@ -336,7 +391,7 @@ function EditRecord() {
                   name="organization"
                   value={formData.organization}
                   onChange={handleChange}
-                  maxLength={100}
+                  maxLength={150}
                 />
 
                 {errors.organization && (
@@ -345,24 +400,57 @@ function EditRecord() {
               </div>
 
               <div className="add-field">
-                <label htmlFor="date">Achievement Date *</label>
+                <label htmlFor="studentRole">Your Role</label>
 
                 <input
-                  id="date"
-                  name="date"
+                  id="studentRole"
+                  name="studentRole"
+                  value={formData.studentRole}
+                  onChange={handleChange}
+                  maxLength={100}
+                />
+
+                {errors.studentRole && (
+                  <span className="add-error">{errors.studentRole}</span>
+                )}
+              </div>
+
+              <div className="add-field">
+                <label htmlFor="startDate">Start Date</label>
+
+                <input
+                  id="startDate"
+                  name="startDate"
                   type="date"
                   max={localToday}
-                  value={formData.date}
+                  value={formData.startDate}
                   onChange={handleChange}
                 />
 
-                {errors.date && (
-                  <span className="add-error">{errors.date}</span>
+                {errors.startDate && (
+                  <span className="add-error">{errors.startDate}</span>
+                )}
+              </div>
+
+              <div className="add-field">
+                <label htmlFor="completionDate">Completion Date</label>
+
+                <input
+                  id="completionDate"
+                  name="completionDate"
+                  type="date"
+                  max={localToday}
+                  value={formData.completionDate}
+                  onChange={handleChange}
+                />
+
+                {errors.completionDate && (
+                  <span className="add-error">{errors.completionDate}</span>
                 )}
               </div>
 
               <div className="add-field add-full-width">
-                <label htmlFor="description">Description *</label>
+                <label htmlFor="description">Description</label>
 
                 <textarea
                   id="description"
@@ -384,46 +472,79 @@ function EditRecord() {
             </div>
           </section>
 
+          {/* Supporting Evidence Links */}
           <section className="add-form-section">
             <div className="add-section-heading">
               <span>02</span>
 
               <div>
                 <h2>Supporting Evidence</h2>
-                <p>Update or remove the supporting image (optional).</p>
+                <p>Add, edit, or remove links supporting your achievement.</p>
               </div>
             </div>
 
             <div className="add-upload-area">
-              <label htmlFor="evidence" className="add-upload-label">
-                <span className="add-upload-icon">↑</span>
-                <strong>Choose an image</strong>
-                <span>JPG, PNG, or WebP · Maximum 500 KB</span>
+              {links.length === 0 && <p>No evidence links added yet.</p>}
 
-                <input
-                  id="evidence"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleImageChange}
-                />
-              </label>
+              {links.map((link, index) => (
+                <div
+                  key={index}
+                  className="add-form-grid"
+                  style={{
+                    marginBottom: "16px",
+                    padding: "16px",
+                    border: "1px solid #e5e7eb",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <div className="add-field">
+                    <label htmlFor={`link-title-${index}`}>Link Title</label>
 
-              {evidencePreview && (
-                <div className="add-image-preview">
-                  <img src={evidencePreview} alt="Evidence preview" />
-
-                  <div>
-                    <strong>{evidenceName}</strong>
+                    <input
+                      id={`link-title-${index}`}
+                      value={link.title}
+                      onChange={(event) =>
+                        handleLinkChange(index, "title", event.target.value)
+                      }
+                      placeholder="e.g. Certificate"
+                      maxLength={150}
+                    />
                   </div>
 
-                  <button type="button" onClick={removeImage}>
-                    Remove
+                  <div className="add-field">
+                    <label htmlFor={`link-url-${index}`}>Evidence URL</label>
+
+                    <input
+                      id={`link-url-${index}`}
+                      type="url"
+                      value={link.url}
+                      onChange={(event) =>
+                        handleLinkChange(index, "url", event.target.value)
+                      }
+                      placeholder="https://..."
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    className="delete-record-button"
+                    onClick={() => removeLink(index)}
+                  >
+                    Remove Link
                   </button>
                 </div>
-              )}
+              ))}
 
-              {errors.evidence && (
-                <span className="add-error">{errors.evidence}</span>
+              <button
+                type="button"
+                className="edit-record-button"
+                onClick={addLink}
+              >
+                + Add Evidence Link
+              </button>
+
+              {errors.links && (
+                <span className="add-error">{errors.links}</span>
               )}
             </div>
           </section>

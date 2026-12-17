@@ -1,56 +1,67 @@
-
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
+import { apiRequest } from "../../services/api.js";
 import "./AdminDashboard.css";
 
 function AdminDashboard() {
-  // Load available records from localStorage
-  const records = useMemo(() => {
-    try {
-      const savedRecords = localStorage.getItem("studentRecords");
-      const parsedRecords = savedRecords
-        ? JSON.parse(savedRecords)
-        : [];
+  const [stats, setStats] = useState(null);
+  const [pendingRecords, setPendingRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-      return Array.isArray(parsedRecords) ? parsedRecords : [];
-    } catch (error) {
-      console.error("Error loading records:", error);
-      return [];
-    }
+  // Fetch dashboard statistics and pending records from backend
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadDashboard = async () => {
+      try {
+        const [statsResponse, pendingResponse] = await Promise.all([
+          apiRequest("/api/v1/dashboard/stats"),
+          apiRequest("/api/v1/reviews/pending"),
+        ]);
+
+        if (!isMounted) return;
+
+        setStats(statsResponse.data);
+        setPendingRecords(
+          Array.isArray(pendingResponse.data) ? pendingResponse.data : [],
+        );
+      } catch (err) {
+        if (!isMounted) return;
+
+        setError(err.message || "Failed to load dashboard data.");
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  // Calculate record statistics
-  const approvedCount = records.filter(
-    (record) => record.status === "Approved"
-  ).length;
+  // Read statistics returned by backend
+  const totalStudents = stats?.users?.students ?? 0;
+  const totalRecords = stats?.records?.total ?? 0;
+  const approvedCount = stats?.records?.approved ?? 0;
+  const pendingCount = stats?.records?.pending ?? 0;
+  const rejectedCount = stats?.records?.rejected ?? 0;
 
-  const pendingRecords = records.filter(
-    (record) => record.status === "Pending"
-  );
-
-  const rejectedCount = records.filter(
-    (record) => record.status === "Rejected"
-  ).length;
-
-  // Get the latest pending records
-  const recentPendingRecords = [...pendingRecords]
-    .sort((a, b) => new Date(b.date) - new Date(a.date))
-    .slice(0, 4);
+  // Get the latest four pending records
+  const recentPendingRecords = pendingRecords.slice(0, 4);
 
   // Calculate percentages for the records overview
-  const totalRecords = records.length;
-
   const approvedPercentage = totalRecords
     ? (approvedCount / totalRecords) * 100
     : 0;
 
   const pendingPercentage = totalRecords
-    ? (pendingRecords.length / totalRecords) * 100
-    : 0;
-
-  const rejectedPercentage = totalRecords
-    ? (rejectedCount / totalRecords) * 100
+    ? (pendingCount / totalRecords) * 100
     : 0;
 
   return (
@@ -62,91 +73,72 @@ function AdminDashboard() {
           { label: "Pending Records", to: "/admin/pending-records" },
           { label: "Categories & Skills", to: "/admin/categories" },
         ]}
-        actions={[
-          { label: "Log Out", to: "/login", variant: "text" },
-        ]}
+        actions={[{ label: "Log Out", variant: "logout" }]}
       />
 
       <main className="admin-dashboard-container">
-
         {/* Welcome Section */}
         <section className="admin-welcome">
           <div>
-            <span className="admin-eyebrow">
-              ADMINISTRATION PORTAL
-            </span>
+            <span className="admin-eyebrow">ADMINISTRATION PORTAL</span>
 
             <h1>Welcome Back, Admin!</h1>
 
             <p>
-              Monitor student records, review submissions,
-              and manage the university student skill platform.
+              Monitor student records, review submissions, and manage the
+              university student skill platform.
             </p>
           </div>
 
-          <div className="admin-welcome-icon">
-            ✦
-          </div>
+          <div className="admin-welcome-icon">✦</div>
         </section>
 
         {/* System Statistics */}
         <section className="admin-section">
           <div className="admin-section-heading">
             <div>
-              <span className="admin-section-label">
-                SYSTEM OVERVIEW
-              </span>
+              <span className="admin-section-label">SYSTEM OVERVIEW</span>
               <h2>Platform Statistics</h2>
               <p>A quick overview of the available records.</p>
             </div>
           </div>
 
           <div className="admin-stats-grid">
-
             <article className="admin-stat-card">
-              <span className="admin-stat-icon students-stat-icon">
-                ♙
-              </span>
+              <span className="admin-stat-icon students-stat-icon">♙</span>
               <div>
                 <p>Total Students</p>
-                <strong>—</strong>
-                <span>Backend not connected</span>
+                <strong>{loading ? "..." : totalStudents}</strong>
+                <span>Registered students</span>
               </div>
             </article>
 
             <article className="admin-stat-card">
-              <span className="admin-stat-icon records-stat-icon">
-                ▤
-              </span>
+              <span className="admin-stat-icon records-stat-icon">▤</span>
               <div>
                 <p>Total Records</p>
-                <strong>{totalRecords}</strong>
+                <strong>{loading ? "..." : totalRecords}</strong>
                 <span>Available records</span>
               </div>
             </article>
 
             <article className="admin-stat-card">
-              <span className="admin-stat-icon pending-stat-icon">
-                ◷
-              </span>
+              <span className="admin-stat-icon pending-stat-icon">◷</span>
               <div>
                 <p>Pending Reviews</p>
-                <strong>{pendingRecords.length}</strong>
+                <strong>{loading ? "..." : pendingCount}</strong>
                 <span>Awaiting review</span>
               </div>
             </article>
 
             <article className="admin-stat-card">
-              <span className="admin-stat-icon approved-stat-icon">
-                ✓
-              </span>
+              <span className="admin-stat-icon approved-stat-icon">✓</span>
               <div>
                 <p>Approved Records</p>
-                <strong>{approvedCount}</strong>
+                <strong>{loading ? "..." : approvedCount}</strong>
                 <span>Approved submissions</span>
               </div>
             </article>
-
           </div>
         </section>
 
@@ -154,41 +146,34 @@ function AdminDashboard() {
         <section className="admin-panel pending-review-panel">
           <div className="admin-panel-heading">
             <div>
-              <span className="admin-section-label">
-                NEEDS ATTENTION
-              </span>
+              <span className="admin-section-label">NEEDS ATTENTION</span>
               <h2>Pending Reviews</h2>
               <p>Records waiting for administrative review.</p>
             </div>
 
-            <Link to="/admin/pending-records">
-              View All →
-            </Link>
+            <Link to="/admin/pending-records">View All →</Link>
           </div>
 
-          {recentPendingRecords.length > 0 ? (
+          {loading ? (
+            <div className="admin-empty-state">
+              <p>Loading pending records...</p>
+            </div>
+          ) : recentPendingRecords.length > 0 ? (
             <div className="admin-pending-list">
               {recentPendingRecords.map((record) => (
-                <article
-                  className="admin-pending-item"
-                  key={record.id}
-                >
-                  <div className="admin-pending-icon">
-                    ▤
-                  </div>
+                <article className="admin-pending-item" key={record.id}>
+                  <div className="admin-pending-icon">▤</div>
 
                   <div className="admin-pending-info">
                     <h3>{record.title}</h3>
                     <p>
                       {record.organization || "Organization not specified"}
                       {" · "}
-                      {record.category || "Uncategorized"}
+                      {record.category?.name || "Uncategorized"}
                     </p>
                   </div>
 
-                  <span className="admin-pending-status">
-                    Pending
-                  </span>
+                  <span className="admin-pending-status">Pending</span>
                 </article>
               ))}
             </div>
@@ -202,91 +187,77 @@ function AdminDashboard() {
         </section>
 
         {/* Records Status Overview */}
-        
-{/* Records Status Overview */}
-<section className="admin-panel records-overview-panel">
-  <div className="admin-panel-heading">
-    <div>
-      <span className="admin-section-label">
-        RECORD ANALYTICS
-      </span>
-      <h2>Records Status Overview</h2>
-      <p>Visual breakdown of submitted record statuses.</p>
-    </div>
-  </div>
+        <section className="admin-panel records-overview-panel">
+          <div className="admin-panel-heading">
+            <div>
+              <span className="admin-section-label">RECORD ANALYTICS</span>
+              <h2>Records Status Overview</h2>
+              <p>Visual breakdown of submitted record statuses.</p>
+            </div>
+          </div>
 
-  <div className="admin-chart-layout">
+          <div className="admin-chart-layout">
+            {/* Donut Chart */}
+            <div
+              className="admin-donut-chart"
+              style={{
+                background:
+                  totalRecords > 0
+                    ? `conic-gradient(
+                        #5aa77a 0% ${approvedPercentage}%,
+                        #d5a84f ${approvedPercentage}% ${approvedPercentage + pendingPercentage}%,
+                        #d66b6b ${approvedPercentage + pendingPercentage}% 100%
+                      )`
+                    : "#edf0f4",
+              }}
+            >
+              <div className="admin-donut-center">
+                <strong>{loading ? "..." : totalRecords}</strong>
+                <span>Total Records</span>
+              </div>
+            </div>
 
-    {/* Donut Chart */}
-    <div
-      className="admin-donut-chart"
-      style={{
-        background:
-          totalRecords > 0
-            ? `conic-gradient(
-                #5aa77a 0% ${approvedPercentage}%,
-                #d5a84f ${approvedPercentage}% ${approvedPercentage + pendingPercentage}%,
-                #d66b6b ${approvedPercentage + pendingPercentage}% 100%
-              )`
-            : "#edf0f4",
-      }}
-    >
-      <div className="admin-donut-center">
-        <strong>{totalRecords}</strong>
-        <span>Total Records</span>
-      </div>
-    </div>
+            {/* Chart Legend */}
+            <div className="admin-chart-legend">
+              <div className="admin-legend-item">
+                <div className="admin-legend-info">
+                  <span className="status-indicator approved-indicator"></span>
+                  <span>Approved</span>
+                </div>
+                <strong>{loading ? "..." : approvedCount}</strong>
+              </div>
 
-    {/* Chart Legend */}
-    <div className="admin-chart-legend">
-س
-      <div className="admin-legend-item">
-        <div className="admin-legend-info">
-          <span className="status-indicator approved-indicator"></span>
-          <span>Approved</span>
-        </div>
-        <strong>{approvedCount}</strong>
-      </div>
+              <div className="admin-legend-item">
+                <div className="admin-legend-info">
+                  <span className="status-indicator pending-indicator"></span>
+                  <span>Pending</span>
+                </div>
+                <strong>{loading ? "..." : pendingCount}</strong>
+              </div>
 
-      <div className="admin-legend-item">
-        <div className="admin-legend-info">
-          <span className="status-indicator pending-indicator"></span>
-          <span>Pending</span>
-        </div>
-        <strong>{pendingRecords.length}</strong>
-      </div>
-
-      <div className="admin-legend-item">
-        <div className="admin-legend-info">
-          <span className="status-indicator rejected-indicator"></span>
-          <span>Rejected</span>
-        </div>
-        <strong>{rejectedCount}</strong>
-      </div>
-
-    </div>
-  </div>
-</section>
-
+              <div className="admin-legend-item">
+                <div className="admin-legend-info">
+                  <span className="status-indicator rejected-indicator"></span>
+                  <span>Rejected</span>
+                </div>
+                <strong>{loading ? "..." : rejectedCount}</strong>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* Management Center */}
         <section className="admin-management-section">
           <div className="admin-panel-heading">
             <div>
-              <span className="admin-section-label">
-                ADMINISTRATION
-              </span>
+              <span className="admin-section-label">ADMINISTRATION</span>
               <h2>Management Center</h2>
               <p>Access the main administrative functions.</p>
             </div>
           </div>
 
           <div className="admin-management-grid">
-
-            <Link
-              to="/admin/students"
-              className="admin-management-card"
-            >
+            <Link to="/admin/students" className="admin-management-card">
               <span className="management-card-icon students-management-icon">
                 ♙
               </span>
@@ -297,10 +268,7 @@ function AdminDashboard() {
               <strong>→</strong>
             </Link>
 
-            <Link
-              to="/admin/pending-records"
-              className="admin-management-card"
-            >
+            <Link to="/admin/pending-records" className="admin-management-card">
               <span className="management-card-icon records-management-icon">
                 ▤
               </span>
@@ -311,10 +279,7 @@ function AdminDashboard() {
               <strong>→</strong>
             </Link>
 
-            <Link
-              to="/admin/categories"
-              className="admin-management-card"
-            >
+            <Link to="/admin/categories" className="admin-management-card">
               <span className="management-card-icon categories-management-icon">
                 ✦
               </span>
@@ -324,20 +289,20 @@ function AdminDashboard() {
               </div>
               <strong>→</strong>
             </Link>
-
           </div>
         </section>
 
-        {/* Prototype Notice */}
+        {/* Backend Connection Status */}
         <div className="admin-prototype-notice">
           <span>ⓘ</span>
           <p>
-            Dashboard statistics currently use locally stored prototype
-            data. Student-wide data will be available after backend
-            integration.
+            {error
+              ? `Unable to load dashboard data: ${error}`
+              : loading
+                ? "Loading dashboard data from the backend..."
+                : "Dashboard statistics and pending records are connected to the backend."}
           </p>
         </div>
-
       </main>
     </div>
   );
