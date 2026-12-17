@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import UniversityBrand from "../../components/common/UniversityBrand";
+import { register } from "../../services/authService";
+import { useAuth } from "../../context/AuthContext";
 import "./Auth.css";
 
 function Register() {
+  const navigate = useNavigate();
+  const { saveAuthData } = useAuth();
+
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -12,6 +17,7 @@ function Register() {
   });
 
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -24,8 +30,9 @@ function Register() {
     setError("");
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match.");
@@ -37,8 +44,25 @@ function Register() {
       return;
     }
 
-    // Account creation will be connected to the backend later.
-    setError("");
+    setLoading(true);
+
+    try {
+      const response = await register({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+      });
+
+      const { user, token } = response.data;
+
+      saveAuthData(user, token);
+
+      navigate("/student-dashboard");
+    } catch (err) {
+      setError(err.message || "Registration failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -145,8 +169,13 @@ function Register() {
               </p>
             )}
 
-            <button type="submit" className="auth-submit-button">
-              Create Account <span>→</span>
+            <button
+              type="submit"
+              className="auth-submit-button"
+              disabled={loading}
+            >
+              {loading ? "Creating Account..." : "Create Account"}
+              {!loading && <span>→</span>}
             </button>
           </form>
 

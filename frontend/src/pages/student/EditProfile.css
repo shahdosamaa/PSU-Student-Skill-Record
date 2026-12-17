@@ -77,6 +77,72 @@
   font-size: 13px;
 }
 
+/* PROFILE PHOTO */
+
+.profile-photo-container {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.profile-photo-preview {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--background);
+  border: 2px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-photo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-photo-placeholder {
+  font-size: 48px;
+  color: var(--muted);
+}
+
+.profile-photo-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.profile-photo-input {
+  display: none;
+}
+
+.profile-photo-actions label {
+  cursor: pointer;
+}
+
+.profile-photo-hint {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-photo-selected {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.profile-photo-warning {
+  margin-top: 15px;
+  color: #b7791f;
+  font-size: 13px;
+}
+
 /* FORM GRID */
 
 .edit-form-grid {
@@ -235,5 +301,9 @@
   .edit-cancel-button,
   .edit-save-button {
     width: 100%;
+  }
+
+  .profile-photo-actions {
+    align-items: flex-start;
   }
 }

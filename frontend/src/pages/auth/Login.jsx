@@ -1,11 +1,47 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import UniversityBrand from "../../components/common/UniversityBrand";
+import { login } from "../../services/authService";
+import { useAuth } from "../../context/AuthContext";
 import "./Auth.css";
 
 function Login() {
-  function handleSubmit(event) {
+  const navigate = useNavigate();
+  const { saveAuthData } = useAuth();
+
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(event) {
     event.preventDefault();
-    // Backend authentication will be connected later.
+
+    setError("");
+    setLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+
+    const credentials = {
+      email: formData.get("email").trim(),
+      password: formData.get("password"),
+    };
+
+    try {
+      const response = await login(credentials);
+
+      const { user, token } = response.data;
+
+      saveAuthData(user, token);
+
+      if (user.role === "ADMIN") {
+        navigate("/admin-dashboard");
+      } else {
+        navigate("/student-dashboard");
+      }
+    } catch (err) {
+      setError(err.message || "Login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -15,21 +51,22 @@ function Login() {
         <UniversityBrand />
 
         <div className="auth-brand-content">
-          <span className="auth-eyebrow">STUDENT SKILL RECORD</span>
+          <span className="auth-eyebrow">UNIVERSITY DIGITAL PLATFORM</span>
 
           <h1>
-            Your Journey.
-            <span>Your Achievements.</span>
+            One Platform.
+            <span>Every Achievement.</span>
           </h1>
 
           <p>
-            Your university experience goes beyond grades. Keep your skills,
-            experiences, and achievements organized in one digital record.
+            A unified digital space where students can manage their skills,
+            experiences, and achievements, while administrators manage and
+            oversee the platform.
           </p>
         </div>
 
         <p className="auth-panel-footer">
-          Build your university journey — one achievement at a time.
+          Empowering students. Supporting university excellence.
         </p>
       </section>
 
@@ -42,15 +79,19 @@ function Login() {
 
           <div className="auth-heading">
             <span className="auth-eyebrow">WELCOME BACK</span>
-            <h2>Log in to your account</h2>
+
+            <h2>Sign in to your account</h2>
+
             <p>
-              Enter your account details to access your Student Skill Record.
+              Students and administrators can access the platform using their
+              university account.
             </p>
           </div>
 
           <form className="auth-form" onSubmit={handleSubmit}>
             <div className="form-field">
               <label htmlFor="email">University Email</label>
+
               <input
                 id="email"
                 name="email"
@@ -63,6 +104,7 @@ function Login() {
 
             <div className="form-field">
               <label htmlFor="password">Password</label>
+
               <input
                 id="password"
                 name="password"
@@ -73,21 +115,33 @@ function Login() {
               />
             </div>
 
-            <button type="submit" className="auth-submit-button">
-              Log In <span>→</span>
+            {error && (
+              <p role="alert" className="auth-error">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-button"
+              disabled={loading}
+            >
+              {loading ? "Signing in..." : "Sign In"}
+              {!loading && <span>→</span>}
             </button>
           </form>
 
           <p className="auth-switch">
-            Don't have an account?
-            <Link to="/register"> Create an account</Link>
+            New student?
+            <Link to="/register"> Create a student account</Link>
           </p>
 
           <div className="auth-security-note">
             <span className="security-dot" />
+
             <p>
-              Your information is handled through a structured and controlled
-              student record.
+              Your dashboard is automatically determined by your account role,
+              ensuring the appropriate access for students and administrators.
             </p>
           </div>
         </div>

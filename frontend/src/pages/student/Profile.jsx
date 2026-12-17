@@ -1,16 +1,8 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
+import { getMyProfile } from "../../services/userService";
 import "./Profile.css";
-
-const student = {
-  name: "Student Name",
-  university: "Port Said University",
-  faculty: "Faculty of Engineering",
-  department: "Computer and Control Engineering",
-  academicYear: "Academic Year",
-  email: "student@psu.edu.eg",
-  bio: "Write a short introduction about your academic interests, skills, and professional goals.",
-};
 
 const professionalLinks = [
   { name: "LinkedIn", description: "Professional profile", icon: "in" },
@@ -19,6 +11,49 @@ const professionalLinks = [
 ];
 
 function Profile() {
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchProfile() {
+      try {
+        const response = await getMyProfile();
+        setStudent(response.data);
+      } catch (err) {
+        setError(err.message || "Could not load your profile.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProfile();
+  }, []);
+
+  if (loading) {
+    return <main className="profile-page">Loading your profile...</main>;
+  }
+
+  if (error) {
+    return (
+      <main className="profile-page">
+        <p className="auth-error" role="alert">
+          {error}
+        </p>
+        <Link to="/login">Back to Login</Link>
+      </main>
+    );
+  }
+
+  const profile = student.studentProfile || {};
+
+  const initials = student.fullName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
   return (
     <main className="profile-page">
       <Navbar
@@ -30,6 +65,7 @@ function Profile() {
         ]}
         actions={[{ label: "Log Out", to: "/login", variant: "text" }]}
       />
+
       <div className="profile-container">
         <div className="profile-page-heading">
           <div>
@@ -45,14 +81,29 @@ function Profile() {
 
         {/* PROFILE SUMMARY */}
         <section className="profile-hero-card">
-          <div className="profile-avatar">SN</div>
+          <div className="profile-avatar">
+            {profile.profilePhotoUrl ? (
+              <img
+                src={profile.profilePhotoUrl}
+                alt={student.fullName}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  borderRadius: "50%",
+                }}
+              />
+            ) : (
+              initials
+            )}
+          </div>
 
           <div className="profile-main-info">
             <span className="profile-status">STUDENT PROFILE</span>
-            <h2>{student.name}</h2>
-            <p>{student.department}</p>
+            <h2>{student.fullName}</h2>
+            <p>{profile.department || "Department not added"}</p>
             <span className="profile-university">
-              {student.faculty} · {student.university}
+              {profile.faculty || "Faculty not added"} · Port Said University
             </span>
           </div>
         </section>
@@ -72,7 +123,7 @@ function Profile() {
             <div className="profile-details-list">
               <div className="profile-detail">
                 <span>Full Name</span>
-                <strong>{student.name}</strong>
+                <strong>{student.fullName}</strong>
               </div>
 
               <div className="profile-detail">
@@ -82,7 +133,7 @@ function Profile() {
 
               <div className="profile-detail">
                 <span>University</span>
-                <strong>{student.university}</strong>
+                <strong>Port Said University</strong>
               </div>
             </div>
           </section>
@@ -99,18 +150,23 @@ function Profile() {
 
             <div className="profile-details-list">
               <div className="profile-detail">
+                <span>Student ID</span>
+                <strong>{profile.studentId || "Not added"}</strong>
+              </div>
+
+              <div className="profile-detail">
                 <span>Faculty</span>
-                <strong>{student.faculty}</strong>
+                <strong>{profile.faculty || "Not added"}</strong>
               </div>
 
               <div className="profile-detail">
                 <span>Department</span>
-                <strong>{student.department}</strong>
+                <strong>{profile.department || "Not added"}</strong>
               </div>
 
               <div className="profile-detail">
                 <span>Academic Year</span>
-                <strong>{student.academicYear}</strong>
+                <strong>{profile.academicYear || "Not added"}</strong>
               </div>
             </div>
           </section>
@@ -125,7 +181,9 @@ function Profile() {
               <span className="profile-section-icon">03</span>
             </div>
 
-            <p className="profile-bio">{student.bio}</p>
+            <p className="profile-bio">
+              {profile.bio || "You haven't added your introduction yet."}
+            </p>
           </section>
 
           {/* PROFESSIONAL LINKS */}
