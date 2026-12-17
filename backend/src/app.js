@@ -7,6 +7,8 @@ import recordsRoutes from "./modules/records/records.routes.js";
 import professionalLinksRoutes from "./modules/professional-links/professional-links.routes.js";
 import facultiesRoutes from "./modules/faculties/faculties.routes.js";
 import academicYearsRoutes from "./modules/academic-years/academic-years.routes.js";
+import reviewsRoutes from "./modules/reviews/reviews.routes.js";
+import dashboardRoutes from "./modules/dashboard/dashboard.routes.js";
 import {
   notFound,
   errorHandler,
@@ -45,9 +47,13 @@ app.use("/api/v1/professional-links", professionalLinksRoutes);
 app.use("/api/v1/faculties", facultiesRoutes);
 // Academic Years routes
 app.use("/api/v1/academic-years", academicYearsRoutes);
+// Reviews routes (Admin only)
+app.use("/api/v1/reviews", reviewsRoutes);
+// Dashboard routes (Admin only)
+app.use("/api/v1/dashboard", dashboardRoutes);
 // Handle unknown routes
 app.use(notFound);
 
 // Global error handler
-app.use(errorHandler);
+app.use(errorHandler);  
 export default app;

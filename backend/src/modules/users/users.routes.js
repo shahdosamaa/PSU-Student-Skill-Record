@@ -4,6 +4,8 @@ import {
   getMe,
   updateMe,
   getUser,
+  getUsers,
+  changeUserStatus,
   uploadProfilePhoto,
   removeProfilePhoto,
 } from "./users.controller.js";
@@ -11,7 +13,7 @@ import {
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/authorize.js";
 import { validate } from "../../middlewares/validate.js";
-import { updateProfileSchema, userIdSchema } from "./users.validation.js";
+import { updateProfileSchema, userIdSchema, updateUserStatusSchema, } from "./users.validation.js";
 
 import uploadProfilePhotoMiddleware from "../../middlewares/uploadProfilePhoto.js";
 
@@ -39,7 +41,23 @@ router.delete(
   authorize("STUDENT"),
   removeProfilePhoto,
 );
+// Get all users - Admin only
+router.get(
+  "/",
+  authenticate,
+  authorize("ADMIN"),
+  getUsers
+);
 
+// Activate or deactivate a student - Admin only
+router.patch(
+  "/:id/status",
+  authenticate,
+  authorize("ADMIN"),
+  validate(userIdSchema, "params"),
+  validate(updateUserStatusSchema),
+  changeUserStatus
+);
 // Only Admin can access another user's account data
 router.get(
   "/:id",

@@ -322,3 +322,58 @@ export const removeProfilePhotoService = async (userId) => {
 
   return updatedProfile;
 };
+
+// Get all users (Admin)
+export const getAllUsers = async () => {
+  return await prisma.user.findMany({
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      isActive: true,
+      createdAt: true,
+      studentProfile: {
+        select: studentProfileSelect,
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+};
+
+// Activate or deactivate a user (Admin)
+export const updateUserStatus = async (userId, isActive) => {
+  const existingUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      role: true,
+    },
+  });
+
+  if (!existingUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (existingUser.role !== "STUDENT") {
+    const error = new Error("Only student accounts can be updated");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  return await prisma.user.update({
+    where: { id: userId },
+    data: { isActive },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      isActive: true,
+    },
+  });
+};

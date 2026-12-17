@@ -27,3 +27,12 @@ export const updateProfileSchema = z.object({
   (data) => Object.keys(data).length > 0,
   { message: "At least one field must be provided" }
 );
+
+ 
+// Validate user status update
+export const updateUserStatusSchema = z.object({
+  isActive: z.boolean({
+    required_error: "isActive is required",
+    invalid_type_error: "isActive must be a boolean",
+  }),
+});

@@ -4,6 +4,8 @@ import {
   getUserById,
   uploadProfilePhotoService,
   removeProfilePhotoService,
+  getAllUsers,
+  updateUserStatus,
 } from "./users.service.js";
 
 import { asyncHandler } from "../../utils/asyncHandler.js";
@@ -52,5 +54,32 @@ export const removeProfilePhoto = asyncHandler(async (req, res) => {
     success: true,
     message: "Profile photo removed successfully",
     data: profile,
+  });
+});
+
+ // Get all users (Admin)
+export const getUsers = asyncHandler(async (req, res) => {
+  const users = await getAllUsers();
+
+  res.status(200).json({
+    success: true,
+    count: users.length,
+    data: users,
+  });
+});
+
+// Activate or deactivate a student account (Admin)
+export const changeUserStatus = asyncHandler(async (req, res) => {
+  const user = await updateUserStatus(
+    req.params.id,
+    req.body.isActive
+  );
+
+  res.status(200).json({
+    success: true,
+    message: user.isActive
+      ? "User activated successfully"
+      : "User deactivated successfully",
+    data: user,
   });
 });
